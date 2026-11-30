@@ -274,15 +274,10 @@ export const initViewer = async (canvas) => {
         redraw = true;
     };
 
-    // Hover picking is enabled so an interactive node (a select or hover listener)
-    // shows a pointer cursor.
+    // Hover picking is enabled so a select-listener node shows a pointer cursor.
     state.enableHover = true;
     state.hoverCallback = (result) => {
-        const node = result.node;
-        const interactive =
-            state.graphController.hasSelectListener(node) ||
-            state.graphController.hasHoverListener(node);
-        canvas.style.cursor = interactive ? "pointer" : "";
+        canvas.style.cursor = state.graphController.hasSelectListener(result.node) ? "pointer" : "";
     };
 
     // ---------------------------------------------------------------- loading
