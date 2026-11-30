@@ -219,6 +219,7 @@ import { createStore } from "zustand/vanilla";
  * @property {boolean} graphState
  * @property {boolean} physicsState
  * @property {Record<string, Record<string, number>>} morphWeightOverrides
+ * @property {Record<string, boolean>} visibilityOverrides
  * @property {unknown} focusedNode
  */
 
@@ -367,6 +368,7 @@ const initialState = {
         graphState: true,
         physicsState: true,
         morphWeightOverrides: {},
+        visibilityOverrides: {},
         focusedNode: undefined
     },
 

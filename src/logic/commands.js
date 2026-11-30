@@ -4,7 +4,7 @@
  *     "selectedEnvironmentChanged"|"addEnvironmentChanged"|"cameraLookAtChanged"|
  *     "cameraResetChanged"|"animationResetChanged"|"graphResetChanged"|"customEventSendClicked"|
  *     "physicsResetChanged"|"physicsStepChanged"|"captureCanvas"|"cameraExport"|"cameraImport"|
- *     "focusObjectChanged"|"setNodeVisibility"} CommandName
+ *     "focusObjectChanged"} CommandName
  */
 
 /**
@@ -37,8 +37,7 @@ const commandNames = [
     "captureCanvas",
     "cameraExport",
     "cameraImport",
-    "focusObjectChanged",
-    "setNodeVisibility"
+    "focusObjectChanged"
 ];
 
 const noop = () => {};

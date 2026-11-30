@@ -1272,6 +1272,7 @@ class UIModel {
             selectedVariant: variantOverride,
             selectedAnimations: state.animationIndices,
             morphWeightOverrides: {},
+            visibilityOverrides: {},
             animationState: true,
             animationTimeOverride: null,
             animationDuration,

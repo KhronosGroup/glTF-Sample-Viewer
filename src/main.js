@@ -626,6 +626,17 @@ export const initViewer = async (canvas) => {
 
     applyRenderChange((s) => s.selection.morphWeightOverrides, applyMorphWeightOverrides);
 
+    const applyVisibilityOverrides = (overrides) => {
+        for (const document of [state.gltf, ...instantiatedDocuments(state.gltf)]) {
+            document.nodes.forEach((node) => {
+                node.visibilityOverride =
+                    overrides[`${document.documentId}:${node.gltfObjectIndex}`];
+            });
+        }
+    };
+
+    applyRenderChange((s) => s.selection.visibilityOverrides, applyVisibilityOverrides);
+
     applyRenderChange((s) => s.selection.clearColor, syncClearColor);
 
     subscriptions.push(
@@ -926,16 +937,6 @@ export const initViewer = async (canvas) => {
             }
         })
     );
-    subscriptions.push(
-        setCommand("setNodeVisibility", (node, visible) => {
-            if (node === undefined) {
-                return;
-            }
-            node.visible = visible;
-            redraw = true;
-        })
-    );
-
     uiModel.onOrbit((orbit) => {
         cameraController.pushOrbit(orbit.deltaPhi, orbit.deltaTheta);
         redraw = true;

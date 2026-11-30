@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import {
     Bone,
     Box,
@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { commands } from "../../logic/commands.js";
 import { canonicalExtensionName, canonicalPropName } from "../../logic/material_naming.js";
-import { updateSceneTree, useViewerStore } from "../store.js";
+import { setViewerState, updateSceneTree, useViewerStore } from "../store.js";
 import { Field, Panel, SegmentedControl } from "../controls.jsx";
 import { JsonTree } from "../JsonTree.jsx";
 
@@ -141,22 +141,35 @@ function TreeRow({ entry, depth, selectedKey, expandedKeys, onToggleExpand, onSe
 }
 
 /**
- * Toggles the visibility of the selected entry's node. Holds its own state so
- * the icon reflects the node's current visibility and remounts (via `key`)
- * when the selection changes.
+ * Toggles the visibility of the selected entry's node. The choice is stored as
+ * an override (keyed by the node's document and index) so it takes precedence
+ * over animation and interactivity changes to `node.visible`.
  */
 function VisibilityButton({ node }) {
-    const [visible, setVisible] = useState(node.visible ?? true);
+    const key = `${node.ownerDocument.documentId}:${node.gltfObjectIndex}`;
+    const override = useViewerStore((state) => state.selection.visibilityOverrides[key]);
+    const visible = override === undefined;
 
     return (
         <button
             type="button"
-            aria-label={visible ? "Hide node" : "Show node"}
-            title={visible ? "Hide node" : "Show node"}
+            aria-label={visible ? "Node is visible" : "Node is hidden"}
+            title={visible ? "Node is visible" : "Node is hidden"}
             onClick={() => {
                 const next = !visible;
-                setVisible(next);
-                commands.setNodeVisibility(node, next);
+                setViewerState((state) => {
+                    const nextOverrides = { ...state.selection.visibilityOverrides };
+                    if (next) {
+                        // Eye on: drop the override so visibility follows the glTF.
+                        delete nextOverrides[key];
+                    } else {
+                        // Eye off: force the node hidden.
+                        nextOverrides[key] = false;
+                    }
+                    return {
+                        selection: { ...state.selection, visibilityOverrides: nextOverrides }
+                    };
+                });
             }}
             className="text-accent hover:text-accent-hover shrink-0 rounded transition-colors"
         >
