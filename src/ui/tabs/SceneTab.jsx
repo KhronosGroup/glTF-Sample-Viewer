@@ -256,44 +256,42 @@ function isNodeReference(value) {
 }
 
 function PropsValue({ name, value }) {
+    return (
+        <div className="flex flex-wrap items-center justify-between gap-1 px-2">
+            <span className="font-light text-sm" title={name}>
+                {canonicalPropName(name)}
+            </span>
+            {renderValue(name, value)}
+        </div>
+    );
+}
+
+// The value part of a PropsValue row: a node link, a colour swatch, or text.
+function renderValue(name, value) {
     if (isNodeReference(value)) {
-        return (
-            <div className="flex flex-wrap items-center gap-x-1.5">
-                <span className="font-light text-sm" title={name}>
-                    {canonicalPropName(name)}
-                    <span className="text-ink/60">:</span>
-                </span>
-                <NodeLink value={value} />
-            </div>
-        );
+        return <NodeLink value={value} />;
     }
 
     const isVector = Array.isArray(value) && value.every((item) => typeof item === "number");
     const isColor = isVector && (value.length === 3 || value.length === 4) && isColorName(name);
 
+    if (isColor) {
+        return <ColorSwatch color={value} />;
+    }
+
     return (
-        <div className="flex flex-wrap items-center gap-x-1.5">
-            <span className="font-light" title={name}>
-                {canonicalPropName(name)}
-                <span className="text-ink/60">:</span>
-            </span>
-            {isColor ? (
-                <ColorSwatch color={value} />
-            ) : (
-                <span
-                    className="text-ink/70 font-mono text-xs"
-                    title={
-                        isVector
-                            ? formatVectorFull(value)
-                            : typeof value === "number"
-                              ? String(value)
-                              : undefined
-                    }
-                >
-                    {isVector ? formatVector(value, 2) : formatScalar(value)}
-                </span>
-            )}
-        </div>
+        <span
+            className="text-ink/70 font-mono text-xs"
+            title={
+                isVector
+                    ? formatVectorFull(value)
+                    : typeof value === "number"
+                      ? String(value)
+                      : undefined
+            }
+        >
+            {isVector ? formatVector(value, 2) : formatScalar(value)}
+        </span>
     );
 }
 
