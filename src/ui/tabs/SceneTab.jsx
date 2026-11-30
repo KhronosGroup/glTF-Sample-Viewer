@@ -257,7 +257,7 @@ function isNodeReference(value) {
 
 function PropsValue({ name, value }) {
     return (
-        <div className="flex flex-wrap items-center justify-between gap-1 px-2">
+        <div className="flex items-center justify-between gap-1 px-2">
             <span className="font-light text-sm" title={name}>
                 {canonicalPropName(name)}
             </span>
@@ -281,7 +281,7 @@ function renderValue(name, value) {
 
     return (
         <span
-            className="text-ink/70 font-mono text-xs"
+            className="text-ink/70 font-mono text-xs text-end"
             title={
                 isVector
                     ? formatVectorFull(value)
