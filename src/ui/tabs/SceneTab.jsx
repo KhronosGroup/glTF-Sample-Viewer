@@ -358,13 +358,13 @@ function DetailBox({ box, open, onToggle }) {
             {open && (
                 <div className="px-2 pb-1.5">
                     {box.previews !== undefined && box.previews.length > 0 && (
-                        <div className="mb-1.5 flex flex-wrap gap-2">
+                        <div className="p-1.5 flex flex-wrap gap-2">
                             {box.previews.map((preview) => (
                                 <div key={preview.label} className="w-14">
                                     <img
                                         src={preview.src}
                                         alt={preview.label}
-                                        className="h-14 w-14 rounded-md object-cover"
+                                        className="h-14 w-14 rounded-md object-contain border border-ink/20"
                                     />
                                     <p
                                         className="text-ink/70 mt-0.5 text-center text-[10px]"
