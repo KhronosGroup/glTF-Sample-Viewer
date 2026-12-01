@@ -343,7 +343,10 @@ function DetailBox({ box, open, onToggle }) {
             >
                 <Icon size={14} className="text-ink-dim shrink-0" aria-hidden="true" />
                 <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="text-ink/70 text-xs">{box.type}</span>
+                    <span className="text-ink/70 text-xs">
+                        {box.type}
+                        {box.index !== undefined && ` #${box.index}`}
+                    </span>
                     {box.name !== undefined && (
                         <span className="truncate font-light">{box.name}</span>
                     )}
@@ -506,10 +509,13 @@ export function SceneTab() {
                             />
                         )}
                         <h3
-                            className="min-w-0 flex-1 truncate font-medium"
+                            className="min-w-0 flex-1 truncate font-medium flex gap-2"
                             title={selectedEntry.name}
                         >
-                            {selectedEntry.name}
+                            <div className="truncate">{selectedEntry.name}</div>
+                            {selectedEntry.index !== undefined && (
+                                <div className="text-ink/70">#{selectedEntry.index}</div>
+                            )}
                         </h3>
                         {selectedEntry.focus !== undefined && (
                             <VisibilityButton key={selectedEntry.key} node={selectedEntry.focus} />

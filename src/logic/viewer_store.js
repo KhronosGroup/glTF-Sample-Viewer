@@ -24,6 +24,7 @@ import { createStore } from "zustand/vanilla";
  * @typedef {Object} DetailBox
  * @property {string} key
  * @property {string} type
+ * @property {number|undefined} [index]
  * @property {string|undefined} name
  * @property {Object} values
  * @property {Array<{label: string, src: string}>} [previews]
@@ -36,6 +37,7 @@ import { createStore } from "zustand/vanilla";
  * @typedef {Object} SceneTreeNode
  * @property {string} key
  * @property {string} name
+ * @property {number|undefined} [index]
  * @property {string|undefined} uid
  * @property {unknown} focus
  * @property {{type: string, boxes: DetailBox[], extras: unknown}} meta

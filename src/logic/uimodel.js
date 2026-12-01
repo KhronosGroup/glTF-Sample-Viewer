@@ -252,7 +252,13 @@ function cameraBox(camera) {
     if (props !== undefined && Object.keys(props).length > 0) {
         values[projection] = props;
     }
-    return { key: "camera", type: "Camera", name: camera.name, values };
+    return {
+        key: "camera",
+        type: "Camera",
+        name: camera.name,
+        index: camera.gltfObjectIndex,
+        values
+    };
 }
 
 // Light details: type, color, intensity, range, and spot angles for spot lights.
@@ -279,7 +285,13 @@ function lightBox(light) {
             values.spot = spot;
         }
     }
-    return { key: "light", type: "Light", name: light.name ?? light.type, values };
+    return {
+        key: "light",
+        type: "Light",
+        name: light.name ?? light.type,
+        index: light.gltfObjectIndex,
+        values
+    };
 }
 
 // A shape's name and parameters, with mesh references resolved to names.
@@ -295,7 +307,11 @@ function shapeBox(document, shapeIndex) {
     if (typeof parameters.mesh === "number") {
         parameters.mesh = document.meshes?.[parameters.mesh]?.name ?? parameters.mesh;
     }
-    return { name: canonicalPropName(shape.type), values: { generic: parameters } };
+    return {
+        name: canonicalPropName(shape.type),
+        index: shapeIndex,
+        values: { generic: parameters }
+    };
 }
 
 // The node's bounding volume: a shape box.
@@ -307,7 +323,13 @@ function boundingVolumeBox(document, boundingVolume) {
     if (shape === undefined) {
         return undefined;
     }
-    return { key: "boundingVolume", type: "Shape", name: shape.name, values: shape.values };
+    return {
+        key: "boundingVolume",
+        type: "Shape",
+        name: shape.name,
+        index: shape.index,
+        values: shape.values
+    };
 }
 
 // The node's physics: separate boxes for motion, collider, trigger, and joint.
@@ -324,6 +346,7 @@ function physicsBoxes(document, physics) {
                 key: "collider",
                 type: "Collider",
                 name: shape.name,
+                index: shape.index,
                 values: shape.values
             });
         }
@@ -335,6 +358,7 @@ function physicsBoxes(document, physics) {
                 key: "trigger",
                 type: "Trigger",
                 name: shape.name,
+                index: shape.index,
                 values: shape.values
             });
         }
@@ -428,7 +452,7 @@ function meshBox(document, mesh) {
                   primitives.map((primitive, index) => [`Primitive ${index + 1}`, primitive])
               );
 
-    return { key: "mesh", type: "Mesh", name: mesh.name, values };
+    return { key: "mesh", type: "Mesh", name: mesh.name, index: mesh.gltfObjectIndex, values };
 }
 
 // The node's local transform, shown only when it differs from the identity.
@@ -470,7 +494,13 @@ function skinBox(document, node) {
     if (skin.skeleton !== undefined) {
         values.generic.skeleton = nodeReference(document, skin.skeleton);
     }
-    return { key: "skin", type: "Skin", name: skin.name || undefined, values };
+    return {
+        key: "skin",
+        type: "Skin",
+        name: skin.name || undefined,
+        index: skin.gltfObjectIndex,
+        values
+    };
 }
 
 // The morph target weights: the node's overrides, falling back to the mesh's
@@ -506,6 +536,7 @@ function externalAssetBox(document, asset) {
         key: "externalAsset",
         type: "External Asset",
         name: asset.name,
+        index: asset.gltfObjectIndex,
         values
     };
 }
@@ -604,6 +635,7 @@ function nodeMeta(document, node) {
                     key: `material:${info.name}`,
                     type: "Material",
                     name: info.name,
+                    index: primitive.material,
                     values: info.values,
                     previews: info.previews
                 });
@@ -665,6 +697,7 @@ function nodeTreeEntry(document, nodeIndex, key, hasSelectListener) {
     const entry = {
         key,
         name: node.name ?? `Node ${nodeIndex}`,
+        index: node.gltfObjectIndex,
         uid: document.uidAt(`/nodes/${nodeIndex}`),
         focus: node,
         meta: nodeMeta(document, node),
