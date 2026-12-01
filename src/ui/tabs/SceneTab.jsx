@@ -368,6 +368,11 @@ function DetailBox({ box, open, onToggle }) {
                                         src={preview.src}
                                         alt={preview.label}
                                         className="h-14 w-14 rounded-md object-contain border border-ink/20"
+                                        style={
+                                            preview.nearest
+                                                ? { imageRendering: "pixelated" }
+                                                : undefined
+                                        }
                                     />
                                     <p
                                         className="text-ink/70 mt-0.5 text-center text-[10px]"

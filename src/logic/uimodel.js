@@ -143,6 +143,10 @@ function toArray(value) {
     return value === undefined ? undefined : Array.from(value);
 }
 
+// GL.NEAREST, the WebGL magFilter value for nearest-neighbour sampling. The
+// renderer keeps its GL table private, so the constant is repeated here.
+const GL_NEAREST = 9728;
+
 // The image source URL backing a texture info, if it can be previewed.
 function previewFor(document, textureInfo) {
     if (textureInfo === undefined) {
@@ -157,7 +161,8 @@ function previewFor(document, textureInfo) {
     const label = canonicalPropName(
         (textureInfo.samplerName ?? "Texture").replace(/^u_/, "").replace(/Sampler$/, "")
     );
-    return { label, src };
+    const sampler = document.samplers?.[texture?.sampler];
+    return { label, src, nearest: sampler?.magFilter === GL_NEAREST };
 }
 
 // Serializes a GltfObject to plain JSON, skipping texture infos (shown as a
