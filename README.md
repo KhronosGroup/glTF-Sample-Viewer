@@ -92,18 +92,24 @@ or other branch previews. Preview cleanup runs from the workflow on the default 
 
 ### Controls
 
-`left click + drag` : Orbit / rotate the model (Orbit, Trackball) or look around (Fly)
+The Camera tab offers three camera modes:
+
+- **Orbit**: turntable rotation around the focus point, keeping the horizon level.
+- **Arcball**: free rotation around the focus point. Dragging near the edge of the view rolls it. Roll is levelled out when switching to Orbit or Fly.
+- **Fly**: move freely through the scene, keeping the horizon level.
+
+`left click + drag` : Orbit (Orbit), rotate and roll (Arcball) or look around (Fly)
 
 `right mouse button + drag` : Pan / strafe the camera
 
 `middle mouse button + drag` \
-`scroll` : Zoom (Orbit, Trackball) or dolly (Fly)
+`scroll` : Zoom (Orbit, Arcball) or dolly (Fly)
 
-`double click` : Focus on the picked node
+`double click` : Focus on the picked node, or reset the view when clicking empty space
 
 `shift` (held) : 2.5× faster keyboard navigation
 
-`W A S D` (Orbit, Trackball) : Orbit / rotate · `arrow keys` : Pan · `+` / `-` : Zoom
+`W A S D` (Orbit, Arcball) : Orbit / rotate · `Q E` (Arcball) : Roll · `arrow keys` : Pan · `+` / `-` : Zoom
 
 `W A S D Q E` (Fly) : Move forward / left / back / right / down / up · `arrow keys` (Fly) : Look · `+` / `-` (Fly) : Dolly
 

@@ -29,6 +29,17 @@ export function attachCanvasInput(canvas, handlers) {
         listen(canvas, type, (event) => event.preventDefault(), { passive: false });
     }
 
+    // A client position in arcball coordinates: the canvas's inscribed circle
+    // has radius 1, centred on the canvas, with y up.
+    const toArcball = (clientX, clientY) => {
+        const rect = canvas.getBoundingClientRect();
+        const radius = Math.min(rect.width, rect.height) / 2 || 1;
+        return [
+            (clientX - rect.left - rect.width / 2) / radius,
+            -(clientY - rect.top - rect.height / 2) / radius
+        ];
+    };
+
     // null when no button is held; otherwise the gesture in progress. x and y
     // stay undefined until the first move, because deltas come from consecutive
     // moves rather than from the press position.
@@ -64,17 +75,23 @@ export function attachCanvasInput(canvas, handlers) {
             return;
         }
 
+        const position = toArcball(event.clientX, event.clientY);
         if (drag.x !== undefined) {
             const deltaX = event.pageX - drag.x;
             const deltaY = event.pageY - drag.y;
             if (drag.kind === "orbit") {
-                onOrbit({ deltaPhi: deltaX, deltaTheta: deltaY });
+                onOrbit({
+                    deltaPhi: deltaX,
+                    deltaTheta: deltaY,
+                    arcball: { from: drag.position, to: position }
+                });
             } else {
                 onPan({ deltaX, deltaY });
             }
         }
         drag.x = event.pageX;
         drag.y = event.pageY;
+        drag.position = position;
     });
 
     listen(canvas, "mouseout", () => onHover({ x: undefined, y: undefined }));
@@ -128,14 +145,17 @@ export function attachCanvasInput(canvas, handlers) {
         }
         if (touch.kind === "orbit" && event.touches.length === 1) {
             const { clientX, clientY } = event.touches[0];
+            const position = toArcball(clientX, clientY);
             if (touch.x !== undefined) {
                 onOrbit({
                     deltaPhi: 2.0 * (clientX - touch.x),
-                    deltaTheta: 2.0 * (clientY - touch.y)
+                    deltaTheta: 2.0 * (clientY - touch.y),
+                    arcball: { from: touch.position, to: position }
                 });
             }
             touch.x = clientX;
             touch.y = clientY;
+            touch.position = position;
         } else if (touch.kind === "pinch" && event.touches.length === 2) {
             const distance = pinchDistance(event);
             const center = pinchCenter(event);

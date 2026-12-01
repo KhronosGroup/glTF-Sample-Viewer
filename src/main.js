@@ -23,6 +23,15 @@ import { attachDropZone } from "./logic/canvas_input.js";
 
 import { validateBytes } from "gltf-validator";
 
+// The viewer started by `initViewer` (WebGL context, render loop, physics, the
+// camera controller, ...) cannot be swapped in place. Without this, an edit to
+// this module or anything it imports would propagate to `ui/Viewer.jsx`, where
+// React Fast Refresh re-renders without restarting the viewer, so the edit
+// would silently not take effect. Reload the page instead.
+if (import.meta.hot) {
+    import.meta.hot.accept(() => window.location.reload());
+}
+
 // Toggles that only flip a flag in renderingParameters.enabledExtensions.
 // Maps the Advanced panel extension keys to their renderingParameters.enabledExtensions keys.
 const EXTENSION_KEYS = {
@@ -656,6 +665,7 @@ export const initViewer = async (canvas) => {
                 if (scene !== undefined) {
                     scene.applyTransformHierarchy(state.gltf);
                     state.userCamera.resetView(state.gltf, state.sceneIndex);
+                    cameraController.syncProjection();
                     state.physicsController.loadScene(state, state.sceneIndex);
                 }
 
@@ -938,7 +948,7 @@ export const initViewer = async (canvas) => {
         })
     );
     uiModel.onOrbit((orbit) => {
-        cameraController.pushOrbit(orbit.deltaPhi, orbit.deltaTheta);
+        cameraController.pushOrbit(orbit.deltaPhi, orbit.deltaTheta, orbit.arcball);
         redraw = true;
     });
     uiModel.onPan((pan) => {

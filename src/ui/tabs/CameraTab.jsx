@@ -65,7 +65,8 @@ function ShortcutGroup({ icon: Icon, title, rows }) {
 }
 
 function shortcutSections(mode) {
-    const rotate = "Orbit";
+    const arcball = mode === "arcball";
+    const rotate = arcball ? "Rotate" : "Orbit";
     const arrows = (
         <>
             <Chip label="Arrow Left">
@@ -166,7 +167,7 @@ function shortcutSections(mode) {
 
     return {
         mouse: [
-            { chips: leftDrag, action: rotate },
+            { chips: leftDrag, action: arcball ? "Rotate & Roll" : rotate },
             { chips: rightDrag, action: "Pan" },
             { chips: scroll, action: "Zoom" },
             { chips: focus, action: "Focus node" }
@@ -183,6 +184,19 @@ function shortcutSections(mode) {
                 ),
                 action: rotate
             },
+            ...(arcball
+                ? [
+                      {
+                          chips: (
+                              <>
+                                  <Chip>Q</Chip>
+                                  <Chip>E</Chip>
+                              </>
+                          ),
+                          action: "Roll"
+                      }
+                  ]
+                : []),
             { chips: arrows, action: "Pan" },
             { chips: zoom, action: "Zoom" },
             { chips: shift, action: "Increase speed" }
@@ -229,6 +243,7 @@ export function CameraTab() {
                     disabled={!userCameraActive}
                     options={[
                         { label: "Orbit", value: "orbit" },
+                        { label: "Arcball", value: "arcball" },
                         { label: "Fly", value: "fly" }
                     ]}
                     value={cameraMode}

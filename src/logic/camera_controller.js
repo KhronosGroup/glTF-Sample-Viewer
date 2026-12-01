@@ -59,10 +59,12 @@ function smoothDamp(current, target, velocity, dt) {
     return [target + (change + temp) * exp, (velocity - omega * temp) * exp];
 }
 
-const CAMERA_MODES = ["orbit", "fly"];
+const CAMERA_MODES = ["orbit", "arcball", "fly"];
 const PROJECTIONS = ["perspective", "orthographic"];
 
-// Yaw/pitch that place the camera on an axis looking at the scene centre.
+// Yaw/pitch that place the camera on an axis looking at the scene centre. The
+// ±Y views sit exactly on the poles; orbiting only clamps pitch further away
+// from the horizon, so leaving a pole view does not pop.
 const AXIS_VIEWS = {
     "+X": { yaw: Math.PI / 2, pitch: 0 },
     "-X": { yaw: -Math.PI / 2, pitch: 0 },
@@ -88,12 +90,96 @@ const FLY_FAR_PLANE_SCALE = 10;
 const FLY_MOUSE_LOOK_SENSITIVITY = 0.5;
 const FLY_KEY_SPEED = 2.0;
 
+// Map an angle onto the equivalent value closest to `reference`, so springing
+// from `reference` to the result takes the shortest way around.
+const nearestAngle = (angle, reference) => {
+    let delta = angle - reference;
+    delta -= 2 * Math.PI * Math.round(delta / (2 * Math.PI));
+    return reference + delta;
+};
+
+const wrapAngle = (angle) => nearestAngle(angle, 0);
+
+// Arcball rotation per unit of sphere angle. Doubling it (as Shoemake's
+// arcball does) makes a drag across the view rotate about as far as orbiting.
+const ARCBALL_SPEED = 2;
+
+// Radii (in arcball coordinates) over which motion around the view centre
+// blends from free tumbling into pure roll. Beyond the outer radius, including
+// the canvas area outside the inscribed circle, circling the centre only rolls.
+const ROLL_RING_INNER = 0.7;
+const ROLL_RING_OUTER = 1.0;
+// Roll per unit of cursor angle around the view centre.
+const ROLL_RING_SPEED = 2;
+
+const smoothstep = (edge0, edge1, x) => {
+    const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+    return t * t * (3 - 2 * t);
+};
+
+// Project a point in arcball coordinates (the view's inscribed circle has
+// radius 1, y up) onto Bell's virtual trackball: a sphere in the middle that
+// blends into a hyperbolic sheet outside, avoiding a seam at the rim.
+const projectToSphere = ([x, y]) => {
+    const d2 = x * x + y * y;
+    const z = d2 <= 0.5 ? Math.sqrt(1 - d2) : 0.5 / Math.sqrt(d2);
+    const length = Math.hypot(x, y, z);
+    return [x / length, y / length, z / length];
+};
+
+// The view-space rotation vector (axis × angle) that carries the trackball
+// from one pointer position to the next.
+const trackballRotation = (from, to) => {
+    const a = projectToSphere(from);
+    const b = projectToSphere(to);
+    const axis = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const sin = Math.hypot(axis[0], axis[1], axis[2]);
+    if (sin < 1e-9) return [0, 0, 0];
+    const angle = Math.atan2(sin, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) * ARCBALL_SPEED;
+    return axis.map((v) => (v / sin) * angle);
+};
+
+// The view-space rotation vector for a pointer move. On the trackball alone,
+// circling near the edge would roll and also tilt the view, so near the edge
+// the motion around the view centre is split off as pure roll and only the rest
+// goes through the trackball.
+const arcballRotation = (from, to) => {
+    const rFrom = Math.hypot(from[0], from[1]);
+    const rTo = Math.hypot(to[0], to[1]);
+    let roll = 0;
+    if (rFrom > 1e-6 && rTo > 1e-6) {
+        const weight = smoothstep(ROLL_RING_INNER, ROLL_RING_OUTER, (rFrom + rTo) / 2);
+        const turn = wrapAngle(Math.atan2(to[1], to[0]) - Math.atan2(from[1], from[0]));
+        roll = weight * turn;
+    }
+    // Undo the rolled part of the move before handing the rest to the trackball.
+    const c = Math.cos(-roll);
+    const s = Math.sin(-roll);
+    const rest = [to[0] * c - to[1] * s, to[0] * s + to[1] * c];
+    const rotation = trackballRotation(from, rest);
+    rotation[2] += roll * ROLL_RING_SPEED;
+    return rotation;
+};
+
+// Rotate `v` around the unit `axis` by `angle` (Rodrigues' formula).
+const rotateAround = (v, axis, angle) => {
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    const d = (v[0] * axis[0] + v[1] * axis[1] + v[2] * axis[2]) * (1 - c);
+    const cross = [
+        axis[1] * v[2] - axis[2] * v[1],
+        axis[2] * v[0] - axis[0] * v[2],
+        axis[0] * v[1] - axis[1] * v[0]
+    ];
+    return [0, 1, 2].map((i) => v[i] * c + cross[i] * s + axis[i] * d);
+};
+
 /**
  * Owns the user camera's motion, mode and projection: smooths discrete input
  * deltas and applies them to the camera each frame, either orbiting around a
- * target or flying freely through the scene, with a perspective or orthographic
- * frustum. Kept out of `main.js` so the render loop only has to call `tick()`
- * and forward raw input deltas.
+ * target (turntable or free arcball) or flying freely through the scene, with
+ * a perspective or orthographic frustum. Kept out of `main.js` so the render
+ * loop only has to call `tick()` and forward raw input deltas.
  *
  * @param {import("@khronosgroup/gltf-viewer").GltfState} state
  */
@@ -107,11 +193,24 @@ export function createCameraController(state) {
     const strafeX = createSpringChannel();
     const strafeY = createSpringChannel();
     const zoom = createSpringChannel();
+    // Arcball rotation vector in view space (x right, y up, z towards the viewer).
+    const arcX = createSpringChannel();
+    const arcY = createSpringChannel();
+    const arcZ = createSpringChannel();
     const isEnabled = () => state.cameraNodeIndex === undefined;
     let lastTime = undefined;
     let mode = getViewerState().selection.cameraMode ?? "orbit";
     let projection = getViewerState().selection.cameraProjection ?? "perspective";
     let animation = null;
+    // The camera pose is owned here: an explicit orbit point (`target`, kept in
+    // double precision), the distance from it, and yaw/pitch/roll. Yaw, pitch
+    // and distance stay on the camera (`rotAroundY` / `rotAroundX` /
+    // `distance`) so the renderer's own helpers keep working; every change is
+    // written to `camera.transform` via `writeCamera`, which is never read back
+    // except after the renderer itself has reset or refitted the camera. Roll
+    // only exists in arcball mode; orbit and fly keep it at 0.
+    let target = Array.from(camera.getTarget());
+    let roll = 0;
 
     const getAspectRatio = () => camera.perspective.aspectRatio ?? 1;
     const tanHalfYfov = () => Math.tan(camera.perspective.yfov / 2);
@@ -121,48 +220,176 @@ export function createCameraController(state) {
         channel.add(delta);
     };
 
-    // Rotate the fly camera in place around its own position (yaw, then pitch).
-    const rotateView = (dPhi, dTheta) => {
+    // The camera's world axes for the current angles: yaw (world Y), then pitch
+    // (local X), then roll (local Z).
+    const basis = () => {
+        const yaw = camera.rotAroundY;
+        const pitch = camera.rotAroundX;
+        const cy = Math.cos(yaw);
+        const sy = Math.sin(yaw);
+        const cp = Math.cos(pitch);
+        const sp = Math.sin(pitch);
+        const cr = Math.cos(roll);
+        const sr = Math.sin(roll);
+        // Columns of Ry * Rx; roll then mixes the right and up axes.
+        const x = [cy, 0, -sy];
+        const y = [sy * sp, cp, cy * sp];
+        return {
+            right: [0, 1, 2].map((i) => x[i] * cr + y[i] * sr),
+            up: [0, 1, 2].map((i) => y[i] * cr - x[i] * sr),
+            forward: [-sy * cp, sp, -cy * cp]
+        };
+    };
+
+    // The camera position implied by the orbit point, distance and angles.
+    const position = (forward = basis().forward) =>
+        target.map((t, i) => t - forward[i] * camera.distance);
+
+    // Write the pose to the renderer's camera transform.
+    const writeCamera = () => {
+        const { right, up, forward } = basis();
+        const eye = position(forward);
+        const m = new Float32Array(16);
+        for (let i = 0; i < 3; i++) {
+            m[i] = right[i];
+            m[4 + i] = up[i];
+            m[8 + i] = -forward[i];
+            m[12 + i] = eye[i];
+        }
+        m[15] = 1;
+        camera.transform = m;
+    };
+
+    // Re-read the orbit point after the renderer has reset or refitted the
+    // camera (`resetView`, `fitViewToScene`, ...).
+    const readCamera = () => {
+        target = Array.from(camera.getTarget());
+    };
+
+    // Turntable rotation for orbit (around the orbit point) and fly (in place).
+    // Roll only exists in arcball mode, so here the horizon is level: a
+    // horizontal drag turns around the world's vertical axis and a vertical drag
+    // tilts around the camera's right axis. Pitch is clamped short of the poles,
+    // but a camera already beyond that limit (e.g. the ±Y axis views) is not
+    // pulled back.
+    const turntableRotate = (dPhi, dTheta, fly) => {
+        const eye = position();
+        const limit = Math.max(MaxPitch, Math.abs(camera.rotAroundX));
         camera.rotAroundY += -dPhi * camera.orbitSpeed;
         camera.rotAroundX += -dTheta * camera.orbitSpeed;
-        camera.rotAroundX = Math.max(-MaxPitch, Math.min(MaxPitch, camera.rotAroundX));
-        camera.setRotation(camera.rotAroundY, camera.rotAroundX);
+        camera.rotAroundX = Math.max(-limit, Math.min(limit, camera.rotAroundX));
+        if (fly) {
+            const { forward } = basis();
+            target = eye.map((e, i) => e + forward[i] * camera.distance);
+        }
+        writeCamera();
+    };
+
+    // Rotate freely around the orbit point by a view-space rotation vector that
+    // turns the scene (x right, y up, z towards the viewer). The camera turns
+    // the opposite way; the result is folded back into yaw/pitch/roll so every
+    // mode keeps sharing one pose.
+    const arcballRotate = (rotation) => {
+        const angle = Math.hypot(rotation[0], rotation[1], rotation[2]);
+        if (angle === 0) return;
+        const { right, up, forward } = basis();
+        const axis = [0, 1, 2].map(
+            (i) => (rotation[0] * right[i] + rotation[1] * up[i] - rotation[2] * forward[i]) / angle
+        );
+        setAnglesFromAxes(
+            rotateAround(right, axis, -angle),
+            rotateAround(up, axis, -angle),
+            rotateAround(forward, axis, -angle)
+        );
+        writeCamera();
+    };
+
+    // Move the camera and its orbit point together along the screen's right/up
+    // axes. The signs match the renderer's `camera.pan`: positive x moves left,
+    // positive y moves down.
+    const translate = (dX, dY, speed) => {
+        const { right, up } = basis();
+        target = target.map((t, i) => t - (dX * right[i] + dY * up[i]) * speed);
+        writeCamera();
+    };
+
+    // Pan in perspective, matching the renderer's `camera.pan` speed.
+    const pan = (dX, dY) => {
+        translate(dX, dY, camera.panSpeed * (camera.distance / camera.baseDistance));
+    };
+
+    // Pan in orthographic mode, scaling the translation by the current zoom so
+    // the scene stays under the cursor regardless of magnification.
+    const orthoPan = (dX, dY) => {
+        const ratio = camera.orthographic.ymag / (camera.baseDistance * tanHalfYfov());
+        translate(dX, dY, camera.panSpeed * ratio);
+    };
+
+    // Strafe the fly camera, scaled by distance like `dolly` so lateral
+    // movement matches forward/back speed.
+    const flyStrafe = (dX, dY) => {
+        translate(dX, dY, camera.distance * DollyFactor);
     };
 
     // Move the fly camera along its look direction. A positive delta moves
     // backwards, matching the orbit camera's zoom-out direction.
     const dolly = (delta) => {
-        const direction = camera.getLookDirection();
+        const { forward } = basis();
         const step = delta * camera.distance * DollyFactor;
-        const position = camera.getPosition();
-        position[0] -= direction[0] * step;
-        position[1] -= direction[1] * step;
-        position[2] -= direction[2] * step;
-        camera.setPosition(position);
+        target = target.map((t, i) => t - forward[i] * step);
+        writeCamera();
     };
 
-    // Strafe the fly camera along its right/up axes, scaled by distance like
-    // `dolly` so lateral movement matches forward/back speed. The signs match
-    // `camera.pan`: positive x moves left, positive y moves down.
-    const flyStrafe = (dX, dY) => {
-        const speed = camera.distance * DollyFactor;
-        const right = [camera.transform[0], camera.transform[1], camera.transform[2]];
-        const up = [camera.transform[4], camera.transform[5], camera.transform[6]];
-        const rightLength = Math.hypot(right[0], right[1], right[2]) || 1;
-        const upLength = Math.hypot(up[0], up[1], up[2]) || 1;
-        const position = camera.getPosition();
-        position[0] += (-dX * speed * right[0]) / rightLength + (-dY * speed * up[0]) / upLength;
-        position[1] += (-dX * speed * right[1]) / rightLength + (-dY * speed * up[1]) / upLength;
-        position[2] += (-dX * speed * right[2]) / rightLength + (-dY * speed * up[2]) / upLength;
-        camera.setPosition(position);
+    // Zoom exponentially towards the orbit point, matching the renderer's
+    // `camera.zoomBy`.
+    const zoomBy = (delta) => {
+        let zoomLevel = Math.pow(camera.distance / camera.baseDistance, 1 / camera.zoomExponent);
+        zoomLevel += camera.zoomFactor * delta;
+        zoomLevel = Math.max(zoomLevel, 0.0001);
+        camera.distance = Math.pow(zoomLevel, camera.zoomExponent) * camera.baseDistance;
+        writeCamera();
+        camera.fitCameraPlanesToExtents(camera.sceneExtents.min, camera.sceneExtents.max);
     };
 
-    const syncYawPitchFromCamera = () => {
-        const [fx, fy, fz] = camera.getLookDirection();
+    // Decompose unit camera axes into yaw/pitch/roll (the inverse of `basis`).
+    // Any orientation, including upside-down ones from the arcball, has such a
+    // decomposition with pitch in [-π/2, π/2].
+    const setAnglesFromAxes = (right, up, forward) => {
+        const [fx, fy, fz] = forward;
         const pitch = Math.asin(Math.max(-1, Math.min(1, fy)));
-        const yaw = Math.atan2(-fx, -fz);
+        let yaw;
+        if (Math.hypot(fx, fz) > 1e-6) {
+            yaw = Math.atan2(-fx, -fz);
+        } else {
+            // Looking straight up or down: the look direction carries no yaw, so
+            // take it from the up axis and treat the camera as unrolled.
+            yaw = fy < 0 ? Math.atan2(-up[0], -up[2]) : Math.atan2(up[0], up[2]);
+        }
         camera.rotAroundY = yaw;
         camera.rotAroundX = pitch;
+
+        // Roll is the angle of the right axis within the unrolled right/up plane.
+        const cy = Math.cos(yaw);
+        const sy = Math.sin(yaw);
+        const cp = Math.cos(pitch);
+        const sp = Math.sin(pitch);
+        const cr = right[0] * cy - right[2] * sy;
+        const sr = right[0] * sy * sp + right[1] * cp + right[2] * cy * sp;
+        roll = Math.atan2(sr, cr);
+    };
+
+    // Decompose the camera transform, e.g. after importing a camera matrix.
+    const syncAnglesFromCamera = () => {
+        const t = camera.transform;
+        const unit = (v) => {
+            const length = Math.hypot(v[0], v[1], v[2]) || 1;
+            return v.map((x) => x / length);
+        };
+        setAnglesFromAxes(
+            unit([t[0], t[1], t[2]]),
+            unit([t[4], t[5], t[6]]),
+            camera.getLookDirection()
+        );
     };
 
     // Zoom the orthographic frustum by scaling xmag/ymag, mirroring `zoomBy`'s
@@ -174,22 +401,6 @@ export function createCameraController(state) {
         zoomLevel = Math.max(zoomLevel, 0.0001);
         camera.orthographic.ymag = Math.pow(zoomLevel, camera.zoomExponent) * baseYmag;
         camera.orthographic.xmag = camera.orthographic.ymag * getAspectRatio();
-    };
-
-    // Pan in orthographic mode, scaling the translation by the current zoom so
-    // the scene stays under the cursor regardless of magnification.
-    const orthoPan = (dX, dY) => {
-        const ratio = camera.orthographic.ymag / (camera.baseDistance * tanHalfYfov());
-        const speed = camera.panSpeed * ratio;
-        const right = [camera.transform[0], camera.transform[1], camera.transform[2]];
-        const up = [camera.transform[4], camera.transform[5], camera.transform[6]];
-        const rightLength = Math.hypot(right[0], right[1], right[2]) || 1;
-        const upLength = Math.hypot(up[0], up[1], up[2]) || 1;
-        const position = camera.getPosition();
-        position[0] += (-dX * speed * right[0]) / rightLength + (-dY * speed * up[0]) / upLength;
-        position[1] += (-dX * speed * right[1]) / rightLength + (-dY * speed * up[1]) / upLength;
-        position[2] += (-dX * speed * right[2]) / rightLength + (-dY * speed * up[2]) / upLength;
-        camera.setPosition(position);
     };
 
     // Fit the orthographic near/far planes around the scene, mirroring
@@ -253,135 +464,91 @@ export function createCameraController(state) {
         return Number.isFinite(distance) && distance > 0 ? distance : 1;
     };
 
-    // Start a one-shot animation that springs the camera's orbit pose (and,
-    // optionally, its yaw/pitch) toward a goal using the same critically damped
-    // spring as the input channels.
+    // Start a one-shot animation that springs the camera's orbit pose toward a
+    // goal using the same critically damped spring as the input channels. The
+    // target and distance always spring; yaw/pitch/roll only when `orient` is set.
+    // Omitted goal values keep their current value.
+    const spring = (value, to) => ({ value, goal: to ?? value, velocity: 0 });
     const startAnimation = (goal) => {
-        let yaw = goal.yaw;
-        if (goal.orient) {
-            // Interpolate yaw along the shortest path so the camera does not spin the
-            // long way around when the target crosses the ±π seam of atan2.
-            let delta = goal.yaw - camera.rotAroundY;
-            while (delta > Math.PI) delta -= 2 * Math.PI;
-            while (delta < -Math.PI) delta += 2 * Math.PI;
-            yaw = camera.rotAroundY + delta;
-        }
-        animation = {
-            yaw,
-            pitch: goal.pitch,
-            target: [...goal.target],
-            distance: goal.distance,
-            orient: goal.orient,
-            yawVel: 0,
-            pitchVel: 0,
-            targetVel: [0, 0, 0],
-            distanceVel: 0
+        const goalTarget = goal.target ?? target;
+        const springs = {
+            target: [0, 1, 2].map((i) => spring(target[i], goalTarget[i])),
+            distance: spring(camera.distance || 1, goal.distance)
         };
+        if (goal.orient) {
+            // Angles take the shortest way around so the camera does not spin the
+            // long way when crossing the ±π seam.
+            springs.yaw = spring(
+                camera.rotAroundY,
+                nearestAngle(goal.yaw ?? camera.rotAroundY, camera.rotAroundY)
+            );
+            springs.pitch = spring(camera.rotAroundX, goal.pitch);
+            springs.roll = spring(roll, nearestAngle(goal.roll ?? roll, roll));
+        }
+        animation = { springs, refit: goal.distance !== undefined };
     };
 
     const stepAnimation = (dt) => {
         if (!animation) return false;
 
-        let distance = camera.distance || 1;
-        let distanceSettled = true;
-        if (animation.distance !== undefined) {
-            const [next, velocity] = smoothDamp(
-                camera.distance,
-                animation.distance,
-                animation.distanceVel,
-                dt
-            );
-            animation.distanceVel = velocity;
-            camera.distance = next;
-            distance = next;
-            distanceSettled =
-                Math.abs(next - animation.distance) < 1e-4 && Math.abs(velocity) < 1e-4;
-        }
+        const { springs } = animation;
+        const all = [...springs.target, springs.distance];
+        if (springs.yaw) all.push(springs.yaw, springs.pitch, springs.roll);
 
-        if (animation.orient) {
-            // Orbit: spring the yaw/pitch around a fixed target, keeping the distance
-            // constant so the target stays motionless on screen instead of translating
-            // and rotating at different rates.
-            const [yaw, yawVel] = smoothDamp(
-                camera.rotAroundY,
-                animation.yaw,
-                animation.yawVel,
-                dt
-            );
-            const [pitch, pitchVel] = smoothDamp(
-                camera.rotAroundX,
-                animation.pitch,
-                animation.pitchVel,
-                dt
-            );
-            animation.yawVel = yawVel;
-            animation.pitchVel = pitchVel;
-            camera.rotAroundY = yaw;
-            camera.rotAroundX = pitch;
-            camera.setRotation(yaw, pitch);
-            camera.setDistanceFromTarget(distance, animation.target);
-
-            const orientSettled =
-                Math.abs(camera.rotAroundY - animation.yaw) < 1e-4 &&
-                Math.abs(camera.rotAroundX - animation.pitch) < 1e-4 &&
-                Math.abs(animation.yawVel) < 1e-4 &&
-                Math.abs(animation.pitchVel) < 1e-4;
-
-            if (orientSettled && distanceSettled) {
-                camera.rotAroundY = animation.yaw;
-                camera.rotAroundX = animation.pitch;
-                if (animation.distance !== undefined) {
-                    camera.distance = animation.distance;
-                    camera.baseDistance = camera.distance;
-                }
-                camera.setRotation(animation.yaw, animation.pitch);
-                camera.setDistanceFromTarget(camera.distance || 1, animation.target);
-                animation = null;
-                syncOrthoFromDistance();
-                syncFarPlane(projection);
-                return false;
-            }
-
-            return true;
-        }
-
-        // Pan/focus: spring the target while keeping the orientation fixed.
-        const currentTarget = camera.getTarget();
-        const target = [0, 0, 0];
-        let targetSettled = true;
-        for (let i = 0; i < 3; i++) {
-            const [value, velocity] = smoothDamp(
-                currentTarget[i],
-                animation.target[i],
-                animation.targetVel[i],
-                dt
-            );
-            target[i] = value;
-            animation.targetVel[i] = velocity;
-            if (Math.abs(value - animation.target[i]) >= 1e-4 || Math.abs(velocity) >= 1e-4) {
-                targetSettled = false;
+        let settled = true;
+        for (const s of all) {
+            [s.value, s.velocity] = smoothDamp(s.value, s.goal, s.velocity, dt);
+            if (Math.abs(s.value - s.goal) >= 1e-4 || Math.abs(s.velocity) >= 1e-4) {
+                settled = false;
             }
         }
-
-        const forward = camera.getLookDirection();
-        camera.setPosition([
-            target[0] - forward[0] * distance,
-            target[1] - forward[1] * distance,
-            target[2] - forward[2] * distance
-        ]);
-
-        if (targetSettled && distanceSettled) {
-            const finalForward = camera.getLookDirection();
-            camera.setPosition([
-                animation.target[0] - finalForward[0] * distance,
-                animation.target[1] - finalForward[1] * distance,
-                animation.target[2] - finalForward[2] * distance
-            ]);
-            animation = null;
-            return false;
+        if (settled) {
+            for (const s of all) s.value = s.goal;
         }
 
-        return true;
+        if (springs.yaw) {
+            camera.rotAroundY = springs.yaw.value;
+            camera.rotAroundX = springs.pitch.value;
+            roll = springs.roll.value;
+        }
+        camera.distance = springs.distance.value;
+        target = springs.target.map((s) => s.value);
+        writeCamera();
+        if (animation.refit && projection === "orthographic") {
+            syncOrthoFromDistance();
+        }
+
+        if (!settled) return true;
+
+        if (springs.yaw) {
+            camera.rotAroundY = wrapAngle(camera.rotAroundY);
+            roll = wrapAngle(roll);
+        }
+        if (animation.refit) {
+            camera.baseDistance = camera.distance;
+            syncOrthoFromDistance();
+            syncFarPlane(projection);
+        }
+        animation = null;
+        return false;
+    };
+
+    // Spring the roll back to level, keeping the look direction. Folds into a
+    // running animation so its other goals (look-at, focus, ...) still land.
+    const levelRoll = () => {
+        if (animation) {
+            if (!animation.springs.yaw) {
+                animation.springs.yaw = spring(camera.rotAroundY);
+                animation.springs.pitch = spring(camera.rotAroundX);
+                animation.springs.roll = spring(roll);
+            }
+            const rollSpring = animation.springs.roll;
+            rollSpring.goal = nearestAngle(0, rollSpring.value);
+        } else if (Math.abs(wrapAngle(roll)) > 1e-6) {
+            startAnimation({ orient: true, roll: 0 });
+        } else {
+            roll = 0;
+        }
     };
 
     // Rotate the camera to look along an axis direction, keeping the current
@@ -390,19 +557,19 @@ export function createCameraController(state) {
         if (!isEnabled()) return;
         const view = AXIS_VIEWS[axis];
         if (!view) return;
-        syncYawPitchFromCamera();
-        startAnimation({
-            orient: true,
-            yaw: view.yaw,
-            pitch: view.pitch,
-            target: camera.getTarget()
-        });
+        // Roll (arcball mode only) is kept as is.
+        startAnimation({ orient: true, yaw: view.yaw, pitch: view.pitch });
     };
 
-    // Reapply the active projection (type and near/far planes) after the camera
-    // has been reset or fitted.
+    // Adopt the renderer's orbit point and reapply the roll and the active
+    // projection (type and near/far planes) after the renderer has reset or
+    // fitted the camera, which cancels any running animation.
     const syncProjectionState = () => {
+        // Land a cancelled roll animation on its goal, e.g. level after leaving arcball.
+        if (animation?.springs.roll) roll = wrapAngle(animation.springs.roll.goal);
         animation = null;
+        readCamera();
+        writeCamera();
         syncOrthoFromDistance();
         camera.type = projection === "orthographic" ? "orthographic" : "perspective";
         syncFarPlane(projection);
@@ -443,6 +610,12 @@ export function createCameraController(state) {
             if (isKeyDown("ArrowDown")) push(panY, orbitPanStep);
             if (isKeyDown("ArrowLeft")) push(panX, orbitPanStep);
             if (isKeyDown("ArrowRight")) push(panX, -orbitPanStep);
+            if (mode === "arcball") {
+                // Q/E twist the scene counter-clockwise / clockwise on screen.
+                const twist = rotateBoosted * camera.orbitSpeed;
+                if (isKeyDown("KeyQ")) push(arcZ, twist);
+                if (isKeyDown("KeyE")) push(arcZ, -twist);
+            }
         }
 
         const zoomAmount = mode === "fly" ? flyStep * FLY_KEY_SPEED : zoomStep;
@@ -451,7 +624,18 @@ export function createCameraController(state) {
     };
 
     return {
-        pushOrbit: (dPhi, dTheta) => {
+        // `arcball` optionally carries the pointer's previous and current
+        // positions (`from` / `to`) in arcball coordinates: the view's inscribed
+        // circle has radius 1, y up. Without it (e.g. keyboard), arcball mode
+        // rotates as if dragging through the centre.
+        pushOrbit: (dPhi, dTheta, arcball) => {
+            if (mode === "arcball" && arcball) {
+                const [x, y, z] = arcballRotation(arcball.from, arcball.to);
+                push(arcX, x);
+                push(arcY, y);
+                push(arcZ, z);
+                return;
+            }
             const sensitivity = mode === "fly" ? FLY_MOUSE_LOOK_SENSITIVITY : 1;
             push(orbitX, dPhi * sensitivity);
             push(orbitY, dTheta * sensitivity);
@@ -466,6 +650,8 @@ export function createCameraController(state) {
             if (mode === "fly") scaleFarPlanes(false);
             if (next === "fly") scaleFarPlanes(true);
             mode = next;
+            // Roll only exists in arcball mode; level it out when leaving.
+            if (mode !== "arcball") levelRoll();
         },
         lookAt: lookAtAxis,
         // Move the camera so the given world position becomes the orbit/look
@@ -483,7 +669,7 @@ export function createCameraController(state) {
             } else {
                 // Convert scale back to distance so the framed content is kept.
                 camera.distance = camera.orthographic.ymag / tanHalfYfov();
-                camera.setDistanceFromTarget(camera.distance, camera.getTarget());
+                writeCamera();
                 camera.type = "perspective";
                 syncFarPlane("perspective");
             }
@@ -508,15 +694,24 @@ export function createCameraController(state) {
             }
         },
         // Apply an exported camera description (the output of cameraExport) to the
-        // user camera: its world transform and projection parameters. The orbit
-        // target is left implicit, so the current zoom distance is preserved.
+        // user camera: its world transform and projection parameters. A glTF
+        // camera has no orbit point, so it is placed the current zoom distance
+        // ahead of the imported camera.
         importCamera: ({ camera: cam, matrix }) => {
             if (!isEnabled() || !cam || !Array.isArray(matrix) || matrix.length !== 16) return;
 
-            // Apply the world transform (position + orientation) directly, then
-            // re-derive the orbit yaw/pitch so continued orbiting stays coherent.
+            // Decompose the world transform into yaw/pitch/roll and an orbit point,
+            // then rewrite it from those so continued orbiting stays coherent.
+            animation = null;
             camera.transform = new Float32Array(matrix);
-            syncYawPitchFromCamera();
+            syncAnglesFromCamera();
+            // Only arcball mode keeps roll; elsewhere the horizon is levelled,
+            // keeping the imported look direction.
+            if (mode !== "arcball") roll = 0;
+            const eye = matrix.slice(12, 15);
+            const { forward } = basis();
+            target = eye.map((e, i) => e + forward[i] * camera.distance);
+            writeCamera();
 
             if (cam.type === "orthographic" && cam.orthographic) {
                 camera.type = "orthographic";
@@ -556,11 +751,11 @@ export function createCameraController(state) {
         // Refit the camera to the current scene and restore the default view.
         reset: () => {
             if (!isEnabled()) return;
-            syncYawPitchFromCamera();
             startAnimation({
                 orient: true,
                 yaw: 0,
                 pitch: 0,
+                roll: 0,
                 target: sceneCenter(),
                 distance: fittedDistance()
             });
@@ -585,13 +780,21 @@ export function createCameraController(state) {
             const sX = strafeX.step(dt);
             const sY = strafeY.step(dt);
             const z = zoom.step(dt);
+            const aX = arcX.step(dt);
+            const aY = arcY.step(dt);
+            const aZ = arcZ.step(dt);
 
             const fly = mode === "fly";
             const ortho = projection === "orthographic";
 
-            if (oX.delta !== 0 || oY.delta !== 0) {
-                if (fly) rotateView(oX.delta, oY.delta);
-                else camera.orbit(oX.delta, oY.delta);
+            if (mode === "arcball") {
+                // Pointer drags arrive as arcball rotations; keyboard (and any
+                // other) orbit input rotates as if dragging through the centre,
+                // where a drag right/down turns the scene about view +y/+x.
+                const speed = camera.orbitSpeed;
+                arcballRotate([aX.delta + oY.delta * speed, aY.delta + oX.delta * speed, aZ.delta]);
+            } else if (oX.delta !== 0 || oY.delta !== 0) {
+                turntableRotate(oX.delta, oY.delta, fly);
             }
             if (fly && (sX.delta !== 0 || sY.delta !== 0)) {
                 // Keyboard fly strafe, scaled by distance to match dolly.
@@ -600,15 +803,15 @@ export function createCameraController(state) {
             if (pX.delta !== 0 || pY.delta !== 0) {
                 // Mouse pan (all modes) and arrow-key pan in orbit.
                 if (!fly && ortho) orthoPan(pX.delta, pY.delta);
-                else camera.pan(pX.delta, pY.delta);
+                else pan(pX.delta, pY.delta);
             }
             if (z.delta !== 0) {
                 if (ortho) orthoZoomBy(z.delta);
                 else if (fly) dolly(z.delta);
-                else camera.zoomBy(z.delta);
+                else zoomBy(z.delta);
             }
 
-            return [oX, oY, pX, pY, sX, sY, z].some((s) => s.delta !== 0 || !s.settled);
+            return [oX, oY, pX, pY, sX, sY, z, aX, aY, aZ].some((s) => s.delta !== 0 || !s.settled);
         }
     };
 }
