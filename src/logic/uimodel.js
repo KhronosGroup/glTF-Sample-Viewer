@@ -147,6 +147,24 @@ function toArray(value) {
 // renderer keeps its GL table private, so the constant is repeated here.
 const GL_NEAREST = 9728;
 
+// The channel(s) a texture property encodes its values in, keyed by the sampler
+// name. A single channel ("r"/"g"/"a") is grayscaled to RGB so a shared texture
+// shows only the relevant channel; "gb" drops red (metallic-roughness).
+const TEXTURE_CHANNELS = {
+    u_OcclusionSampler: "r",
+    u_ClearcoatSampler: "r",
+    u_TransmissionSampler: "r",
+    u_IridescenceSampler: "r",
+    u_ThicknessSampler: "g",
+    u_ClearcoatRoughnessSampler: "g",
+    u_IridescenceThicknessSampler: "g",
+    u_SheenRoughnessSampler: "a",
+    u_DiffuseTransmissionSampler: "a",
+    u_ScatterStrengthSampler: "a",
+    u_SpecularSampler: "a",
+    u_MetallicRoughnessSampler: "gb"
+};
+
 // The image source URL backing a texture info, if it can be previewed.
 function previewFor(document, textureInfo) {
     if (textureInfo === undefined) {
@@ -162,7 +180,12 @@ function previewFor(document, textureInfo) {
         (textureInfo.samplerName ?? "Texture").replace(/^u_/, "").replace(/Sampler$/, "")
     );
     const sampler = document.samplers?.[texture?.sampler];
-    return { label, src, nearest: sampler?.magFilter === GL_NEAREST };
+    return {
+        label,
+        src,
+        nearest: sampler?.magFilter === GL_NEAREST,
+        channel: TEXTURE_CHANNELS[textureInfo.samplerName]
+    };
 }
 
 // Serializes a GltfObject to plain JSON, skipping texture infos (shown as a

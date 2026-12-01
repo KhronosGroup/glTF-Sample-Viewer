@@ -368,11 +368,14 @@ function DetailBox({ box, open, onToggle }) {
                                         src={preview.src}
                                         alt={preview.label}
                                         className="h-14 w-14 rounded-md object-contain border border-ink/20"
-                                        style={
-                                            preview.nearest
-                                                ? { imageRendering: "pixelated" }
+                                        style={{
+                                            imageRendering: preview.nearest
+                                                ? "pixelated"
+                                                : undefined,
+                                            filter: preview.channel
+                                                ? `url(#texture-${preview.channel}-channel)`
                                                 : undefined
-                                        }
+                                        }}
                                     />
                                     <p
                                         className="text-ink/70 mt-0.5 text-center text-[10px]"
@@ -457,6 +460,34 @@ export function SceneTab() {
 
     return (
         <Panel title="Scene" icon={ListTree}>
+            <svg width="0" height="0" className="absolute" aria-hidden="true">
+                <defs>
+                    <filter id="texture-r-channel">
+                        <feColorMatrix
+                            type="matrix"
+                            values="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 1 0"
+                        />
+                    </filter>
+                    <filter id="texture-g-channel">
+                        <feColorMatrix
+                            type="matrix"
+                            values="0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 1 0"
+                        />
+                    </filter>
+                    <filter id="texture-gb-channel">
+                        <feColorMatrix
+                            type="matrix"
+                            values="0 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"
+                        />
+                    </filter>
+                    <filter id="texture-a-channel">
+                        <feColorMatrix
+                            type="matrix"
+                            values="0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0"
+                        />
+                    </filter>
+                </defs>
+            </svg>
             {hasExternalAssets && (
                 <Field>
                     <SegmentedControl

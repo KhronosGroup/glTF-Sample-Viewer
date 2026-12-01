@@ -27,7 +27,7 @@ import { createStore } from "zustand/vanilla";
  * @property {number|undefined} [index]
  * @property {string|undefined} name
  * @property {Object} values
- * @property {Array<{label: string, src: string, nearest?: boolean}>} [previews]
+ * @property {Array<{label: string, src: string, nearest?: boolean, channel?: string}>} [previews]
  */
 
 /**
