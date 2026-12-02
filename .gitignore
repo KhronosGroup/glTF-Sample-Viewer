@@ -3,9 +3,6 @@ yarn.lock
 dist
 node_modules
 
-# Hand-staged assets for local checks.
-public/local-assets/
-
 npm-debug.log
 debug.log
 
