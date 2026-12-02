@@ -14,9 +14,11 @@ import { deriveExtensions, deriveLighting } from "./config_derivations.js";
  */
 
 /**
- * The custom events declared by one asset's graph. `asset` is the external
- * asset's name, or undefined for the root document.
- * @typedef {{ asset: (string|undefined), events: CustomEventEntry[] }} CustomEventGroup
+ * The custom events declared by one graph. `source` identifies the graph:
+ * undefined for the root document, otherwise one external asset instance.
+ * `asset` is that instance's display name (undefined for the root document,
+ * and not necessarily unique).
+ * @typedef {{ source: (number|undefined), asset: (string|undefined), events: CustomEventEntry[] }} CustomEventGroup
  */
 
 /**

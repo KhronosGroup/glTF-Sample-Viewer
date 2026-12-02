@@ -35,10 +35,12 @@ export function InteractivityTab() {
     const [expanded, setExpanded] = useState(null);
     const [editedValues, setEditedValues] = useState({ key: null, values: {} });
 
+    // Events are identified by the graph that declares them (`source`), not the
+    // asset's name: names are optional and an asset can be placed more than once.
     const allEvents = customEvents.flatMap((group) =>
-        group.events.map((event) => ({ ...event, asset: group.asset }))
+        group.events.map((event) => ({ ...event, source: group.source }))
     );
-    const keyOf = (event) => `${event.asset ?? "root"}:${event.id}`;
+    const keyOf = (event) => `${event.source ?? "root"}:${event.id}`;
 
     // The expanded event has to survive the asset changing under it, so it is
     // resolved against the current list rather than corrected in an effect.
@@ -55,7 +57,7 @@ export function InteractivityTab() {
             return;
         }
         commands.customEventSendClicked({
-            asset: currentEvent.asset,
+            source: currentEvent.source,
             eventId: currentEvent.id,
             values: editedValues.values
         });
@@ -100,16 +102,16 @@ export function InteractivityTab() {
             {customEvents.length > 0 && (
                 <Field label="Custom events">
                     {customEvents.map((group) => (
-                        <div key={group.asset ?? "root"} className="flex flex-col gap-2">
-                            {group.asset !== undefined && (
+                        <div key={group.source ?? "root"} className="flex flex-col gap-2">
+                            {group.source !== undefined && (
                                 <div className="text-ink-dim text-xs font-medium uppercase tracking-wide">
-                                    {group.asset}
+                                    {group.asset ?? "Unnamed asset"}
                                 </div>
                             )}
                             <div className="flex flex-col gap-1">
                                 {group.events.map((event) => {
                                     const isExpanded =
-                                        currentKey === keyOf({ ...event, asset: group.asset });
+                                        currentKey === keyOf({ ...event, source: group.source });
                                     return (
                                         <div key={event.id} className="bg-card rounded-md">
                                             <button
@@ -119,7 +121,7 @@ export function InteractivityTab() {
                                                     setExpanded(
                                                         isExpanded
                                                             ? null
-                                                            : { asset: group.asset, id: event.id }
+                                                            : { source: group.source, id: event.id }
                                                     )
                                                 }
                                                 className="focus-visible:outline-accent flex w-full items-center gap-2 rounded-md px-3 py-2 text-left transition-colors hover:bg-card-inner focus-visible:outline"

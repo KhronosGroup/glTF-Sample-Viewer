@@ -1226,9 +1226,9 @@ class UIModel {
         const variants = hasVariants
             ? [
                   "None",
-                  ...gltf.extensions.KHR_materials_variants.variants.map(
-                      (variant) => variant?.name ?? "Unnamed"
-                  )
+                  // The renderer names nameless variants and makes every name
+                  // unique, so the names double as keys and selection values.
+                  ...gltf.extensions.KHR_materials_variants.variants.map((variant) => variant.name)
               ]
             : ["None"];
 

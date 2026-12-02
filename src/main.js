@@ -758,7 +758,7 @@ export const initViewer = async (canvas) => {
         setCommand("customEventSendClicked", (eventData) => {
             if (eventData && eventData.eventId) {
                 state.graphController.dispatchEventOn(
-                    eventData.asset,
+                    eventData.source,
                     eventData.eventId,
                     eventData.values ?? {}
                 );
