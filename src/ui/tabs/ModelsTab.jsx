@@ -197,10 +197,18 @@ export function ModelsTab() {
                 </Field>
             )}
 
-            {materialVariants.length > 1 && (
+            {materialVariants.length > 0 && (
                 <Field label="Variants">
-                    {materialVariants.length > VARIANT_LIST_LIMIT ? (
-                        <Select value={selectedVariant} onChange={selectVariant}>
+                    {/* "None" is drawn here rather than listed with the variants: it
+                        selects null, which no variant name can collide with. */}
+                    {materialVariants.length >= VARIANT_LIST_LIMIT ? (
+                        // A select's values are strings; the renderer never leaves a
+                        // variant with an empty name, so "" can stand for none.
+                        <Select
+                            value={selectedVariant ?? ""}
+                            onChange={(value) => selectVariant(value === "" ? null : value)}
+                        >
+                            <option value="">None</option>
                             {materialVariants.map((item) => (
                                 <option key={item} value={item}>
                                     {item}
@@ -209,6 +217,14 @@ export function ModelsTab() {
                         </Select>
                     ) : (
                         <RadioGroup label="Variants">
+                            <Radio
+                                name="material-variant"
+                                value={null}
+                                checked={selectedVariant === null}
+                                onChange={selectVariant}
+                            >
+                                None
+                            </Radio>
                             {materialVariants.map((item) => (
                                 <Radio
                                     key={item}

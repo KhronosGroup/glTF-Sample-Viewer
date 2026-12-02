@@ -1047,7 +1047,7 @@ class UIModel {
             url.searchParams.delete("camera");
         }
 
-        if (typeof selectedVariant === "string" && selectedVariant !== "None") {
+        if (typeof selectedVariant === "string") {
             url.searchParams.set("variant", selectedVariant);
         } else {
             url.searchParams.delete("variant");
@@ -1223,14 +1223,12 @@ class UIModel {
         // encoded when the selection differs from it.
         this.defaultSceneIndex = gltf.scene ?? 0;
         const hasVariants = gltf?.extensions?.KHR_materials_variants?.variants !== undefined;
+        // The renderer names nameless variants and makes every name unique, so the
+        // names double as keys and selection values. "No variant" is null rather
+        // than a name, so it cannot clash with any of them.
         const variants = hasVariants
-            ? [
-                  "None",
-                  // The renderer names nameless variants and makes every name
-                  // unique, so the names double as keys and selection values.
-                  ...gltf.extensions.KHR_materials_variants.variants.map((variant) => variant.name)
-              ]
-            : ["None"];
+            ? gltf.extensions.KHR_materials_variants.variants.map((variant) => variant.name)
+            : [];
 
         const sceneIndex = Number(pending?.scene);
         const sceneOverride =
@@ -1241,9 +1239,7 @@ class UIModel {
                 ? sceneIndex
                 : state.sceneIndex;
         const variantOverride =
-            pending?.variant != null && variants.includes(pending.variant)
-                ? pending.variant
-                : "None";
+            pending?.variant != null && variants.includes(pending.variant) ? pending.variant : null;
         const cameraIndex = Number(pending?.camera);
         const cameraOverride =
             pending?.camera != null && Number.isInteger(cameraIndex) ? cameraIndex : undefined;

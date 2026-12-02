@@ -166,7 +166,7 @@ import { deriveExtensions, deriveLighting } from "./config_derivations.js";
  * @property {SelectableEntry[]} scenes
  * @property {number} defaultScene
  * @property {SelectableEntry[]} cameras
- * @property {string[]} materialVariants
+ * @property {string[]} materialVariants The asset's variant names; "no variant" is not listed.
  * @property {SelectableEntry[]} animations
  * @property {MorphWeightEntry[]} morphWeights
  * @property {number[]} disabledAnimations
@@ -216,7 +216,7 @@ import { deriveExtensions, deriveLighting } from "./config_derivations.js";
  * @property {number|null} selectedGraph
  * @property {string} selectedEnvironment
  * @property {string} clearColor
- * @property {string} selectedVariant
+ * @property {string|null} selectedVariant The active variant's name, or null for none.
  * @property {boolean} animationState
  * @property {number|null} animationTimeOverride
  * @property {boolean} timeOverrideEnabled
@@ -312,7 +312,7 @@ const initialState = {
         defaultScene: 0,
         showScenes: true,
         cameras: [{ title: "User Camera", index: -1 }],
-        materialVariants: ["None"],
+        materialVariants: [],
         animations: [{ title: "None" }],
         morphWeights: [],
         disabledAnimations: [],
@@ -365,7 +365,7 @@ const initialState = {
         selectedGraph: null,
         selectedEnvironment: 0,
         clearColor: "",
-        selectedVariant: "None",
+        selectedVariant: null,
         animationState: true,
         animationTimeOverride: null,
         timeOverrideEnabled: false,

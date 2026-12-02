@@ -601,7 +601,7 @@ export const initViewer = async (canvas) => {
     applyRenderChange(
         (s) => s.selection.selectedVariant,
         (v) => {
-            state.variant = v;
+            state.variant = v ?? undefined;
         }
     );
 
