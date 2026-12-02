@@ -248,6 +248,10 @@ export const initViewer = async (canvas) => {
     // Only redraw glTF view upon user inputs, or when an animation is playing.
     let redraw = false;
 
+    // The camera keeps following a focused node as it moves.
+    const followNode = (node) =>
+        cameraController.follow(() => nodeWorldCentroid(node) ?? nodeWorldPosition(node));
+
     // A double-click asks the camera to focus on the picked node; the picking
     // result arrives on the next frame via the renderer's selection callback.
     let pendingFocus = false;
@@ -261,6 +265,7 @@ export const initViewer = async (canvas) => {
                 const focus = nodeWorldCentroid(result.node) ?? result.position;
                 if (focus) {
                     cameraController.focusOn(focus);
+                    followNode(result.node);
                 }
                 // Mirror the focus into the scene-tree tab so the node is selected there.
                 updateSelection({ focusedNode: result.node });
@@ -934,6 +939,7 @@ export const initViewer = async (canvas) => {
             const position = nodeWorldCentroid(node) ?? nodeWorldPosition(node);
             if (position !== undefined) {
                 cameraController.focusOn(position);
+                followNode(node);
                 redraw = true;
             }
         })

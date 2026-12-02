@@ -211,6 +211,9 @@ export function createCameraController(state) {
     // only exists in arcball mode; orbit and fly keep it at 0.
     let target = Array.from(camera.getTarget());
     let roll = 0;
+    // The followed node: `locate` returns its current world position, `last` the
+    // position the camera was last moved for. Null when nothing is followed.
+    let followed = null;
 
     const getAspectRatio = () => camera.perspective.aspectRatio ?? 1;
     const tanHalfYfov = () => Math.tan(camera.perspective.yfov / 2);
@@ -464,6 +467,30 @@ export function createCameraController(state) {
         return Number.isFinite(distance) && distance > 0 ? distance : 1;
     };
 
+    // Move the camera along with the followed node, keeping its orientation,
+    // distance and any pan offset. A running animation (e.g. the focus itself)
+    // has its target goal moved too, so it lands on the node where it is now.
+    // Node transforms update during rendering, after this runs, so the camera
+    // trails the node by one frame. Returns whether the camera moved.
+    const trackFollowed = () => {
+        if (!followed || !isEnabled()) return false;
+        const now = followed.locate();
+        if (!now) return false;
+        const delta = [0, 1, 2].map((i) => now[i] - followed.last[i]);
+        if (delta.every((d) => d === 0)) return false;
+        followed.last = now;
+        if (animation) {
+            animation.springs.target.forEach((s, i) => {
+                s.value += delta[i];
+                s.goal += delta[i];
+            });
+        } else {
+            target = target.map((t, i) => t + delta[i]);
+            writeCamera();
+        }
+        return true;
+    };
+
     // Start a one-shot animation that springs the camera's orbit pose toward a
     // goal using the same critically damped spring as the input channels. The
     // target and distance always spring; yaw/pitch/roll only when `orient` is set.
@@ -565,6 +592,8 @@ export function createCameraController(state) {
     // projection (type and near/far planes) after the renderer has reset or
     // fitted the camera, which cancels any running animation.
     const syncProjectionState = () => {
+        // The camera was refitted, typically to a new scene, so stop following.
+        followed = null;
         // Land a cancelled roll animation on its goal, e.g. level after leaving arcball.
         if (animation?.springs.roll) roll = wrapAngle(animation.springs.roll.goal);
         animation = null;
@@ -660,6 +689,12 @@ export function createCameraController(state) {
             if (!isEnabled() || !position) return;
             startAnimation({ orient: false, target: position });
         },
+        // Keep moving the camera with a node. `locate` returns the node's world
+        // position each frame, or undefined while it has none.
+        follow: (locate) => {
+            const now = locate();
+            followed = now ? { locate, last: now } : null;
+        },
         setProjection: (type) => {
             if (!PROJECTIONS.includes(type) || type === projection) return;
             if (type === "orthographic") {
@@ -703,6 +738,7 @@ export function createCameraController(state) {
             // Decompose the world transform into yaw/pitch/roll and an orbit point,
             // then rewrite it from those so continued orbiting stays coherent.
             animation = null;
+            followed = null;
             camera.transform = new Float32Array(matrix);
             syncAnglesFromCamera();
             // Only arcball mode keeps roll; elsewhere the horizon is levelled,
@@ -751,6 +787,7 @@ export function createCameraController(state) {
         // Refit the camera to the current scene and restore the default view.
         reset: () => {
             if (!isEnabled()) return;
+            followed = null;
             startAnimation({
                 orient: true,
                 yaw: 0,
@@ -766,6 +803,7 @@ export function createCameraController(state) {
             lastTime = now;
 
             feedKeyboard(dt);
+            const followMoved = trackFollowed();
 
             // A camera animation (focus / look-at) drives the camera and
             // suspends incremental input until it settles.
@@ -811,7 +849,10 @@ export function createCameraController(state) {
                 else zoomBy(z.delta);
             }
 
-            return [oX, oY, pX, pY, sX, sY, z, aX, aY, aZ].some((s) => s.delta !== 0 || !s.settled);
+            return (
+                followMoved ||
+                [oX, oY, pX, pY, sX, sY, z, aX, aY, aZ].some((s) => s.delta !== 0 || !s.settled)
+            );
         }
     };
 }
