@@ -68,73 +68,66 @@ function findEntryByFocus(entries, node, ancestors = []) {
     return undefined;
 }
 
+// The rows the tree shows: every entry whose ancestors are all expanded, in
+// display order, with its depth. Flat so the rows can be striped by position.
+function visibleRows(entries, expandedKeys, depth = 0, rows = []) {
+    for (const entry of entries) {
+        rows.push({ entry, depth });
+        if (expandedKeys.has(entry.key)) {
+            visibleRows(entry.children, expandedKeys, depth + 1, rows);
+        }
+    }
+    return rows;
+}
+
 /**
  * One row of the tree. Expansion is controlled by the parent (`expandedKeys`) so
  * ancestors can be revealed when the viewer selects a node. A single click selects
  * the entry (shown below the tree); double-clicking centres the viewer on it.
  */
-function TreeRow({ entry, depth, selectedKey, expandedKeys, onToggleExpand, onSelect }) {
+function TreeRow({ entry, depth, striped, selected, expanded, onToggleExpand, onSelect }) {
     const hasChildren = entry.children.length > 0;
-    const selected = entry.key === selectedKey;
-    const expanded = expandedKeys.has(entry.key);
     const TypeIcon = TYPE_ICONS[entry.meta.type] ?? Folder;
 
     return (
-        <div>
-            <div
-                className={`flex min-w-max cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 select-none ${
-                    selected ? "bg-accent-dim" : "hover:bg-card"
-                }`}
-                style={{ paddingLeft: `${depth * 14}px` }}
-                title={entry.name}
-                onClick={() => onSelect(entry)}
-                onDoubleClick={() => {
-                    // A node with an interactivity select listener keeps its double
-                    // click for selection rather than camera focus.
-                    if (entry.focus && !entry.hasSelectListener) {
-                        commands.focusObjectChanged(entry.focus);
-                    }
-                }}
-            >
-                {hasChildren ? (
-                    <button
-                        type="button"
-                        aria-label={expanded ? "Collapse" : "Expand"}
-                        aria-expanded={expanded}
-                        onClick={(event) => {
-                            event.stopPropagation();
-                            onToggleExpand(entry.key);
-                        }}
-                        onDoubleClick={(event) => event.stopPropagation()}
-                        className="text-ink-dim hover:bg-card-inner hover:text-ink active:bg-accent-dim flex size-5 shrink-0 items-center justify-center rounded transition-colors"
-                    >
-                        <ChevronRight
-                            size={14}
-                            aria-hidden="true"
-                            className={`motion-safe:transition-transform ${expanded ? "rotate-90" : ""}`}
-                        />
-                    </button>
-                ) : (
-                    <span className="size-5 shrink-0" aria-hidden="true" />
-                )}
-                <TypeIcon size={14} className="text-ink-dim shrink-0" aria-hidden="true" />
-                <span className="truncate text-sm">{entry.name}</span>
-            </div>
-            {expanded && hasChildren && (
-                <div>
-                    {entry.children.map((child) => (
-                        <TreeRow
-                            key={child.key}
-                            entry={child}
-                            depth={depth + 1}
-                            selectedKey={selectedKey}
-                            expandedKeys={expandedKeys}
-                            onToggleExpand={onToggleExpand}
-                            onSelect={onSelect}
-                        />
-                    ))}
-                </div>
+        <div
+            className={`flex cursor-pointer items-center gap-1 py-0.5 pr-2 select-none ${
+                selected ? "bg-accent-dim" : `hover:bg-card-inner ${striped ? "bg-ink/5" : ""}`
+            }`}
+            style={{ paddingLeft: `${4 + depth * 14}px` }}
+            title={entry.name}
+            onClick={() => onSelect(entry)}
+            onDoubleClick={() => {
+                // A node with an interactivity select listener keeps its double
+                // click for selection rather than camera focus.
+                if (entry.focus && !entry.hasSelectListener) {
+                    commands.focusObjectChanged(entry.focus);
+                }
+            }}
+        >
+            {hasChildren ? (
+                <button
+                    type="button"
+                    aria-label={expanded ? "Collapse" : "Expand"}
+                    aria-expanded={expanded}
+                    onClick={(event) => {
+                        event.stopPropagation();
+                        onToggleExpand(entry.key);
+                    }}
+                    onDoubleClick={(event) => event.stopPropagation()}
+                    className="text-ink-dim hover:bg-card-inner hover:text-ink active:bg-accent-dim flex size-5 shrink-0 items-center justify-center rounded transition-colors"
+                >
+                    <ChevronRight
+                        size={14}
+                        aria-hidden="true"
+                        className={`motion-safe:transition-transform ${expanded ? "rotate-90" : ""}`}
+                    />
+                </button>
+            ) : (
+                <span className="size-5 shrink-0" aria-hidden="true" />
             )}
+            <TypeIcon size={14} className="text-ink-dim shrink-0" aria-hidden="true" />
+            <span className="truncate text-sm">{entry.name}</span>
         </div>
     );
 }
@@ -501,27 +494,31 @@ export function SceneTab() {
                 </Field>
             )}
 
-            <div className="max-h-[50vh] overflow-x-auto overflow-y-auto">
-                {tree.length === 0 ? (
-                    <p className="text-ink-dim text-sm">
-                        {mode === "nodes"
-                            ? "No nodes in this scene."
-                            : "No external assets in this scene."}
-                    </p>
-                ) : (
-                    tree.map((entry) => (
-                        <TreeRow
-                            key={entry.key}
-                            entry={entry}
-                            depth={0}
-                            selectedKey={selectedEntry?.key}
-                            expandedKeys={expandedSet}
-                            onToggleExpand={toggleExpand}
-                            onSelect={(entry) => updateSceneTree({ selectedEntry: entry })}
-                        />
-                    ))
-                )}
-            </div>
+            {tree.length === 0 ? (
+                <p className="text-ink-dim text-sm">
+                    {mode === "nodes"
+                        ? "No nodes in this scene."
+                        : "No external assets in this scene."}
+                </p>
+            ) : (
+                <div className="border-ink/15 max-h-[50vh] overflow-auto rounded-md border">
+                    {/* As wide as the widest row, so every stripe spans the same width. */}
+                    <div className="flex w-max min-w-full flex-col">
+                        {visibleRows(tree, expandedSet).map(({ entry, depth }, index) => (
+                            <TreeRow
+                                key={entry.key}
+                                entry={entry}
+                                depth={depth}
+                                striped={index % 2 === 1}
+                                selected={entry.key === selectedEntry?.key}
+                                expanded={expandedSet.has(entry.key)}
+                                onToggleExpand={toggleExpand}
+                                onSelect={(entry) => updateSceneTree({ selectedEntry: entry })}
+                            />
+                        ))}
+                    </div>
+                </div>
+            )}
 
             <div
                 className="text-ink/50 flex items-center justify-end gap-1.5 text-xs"
