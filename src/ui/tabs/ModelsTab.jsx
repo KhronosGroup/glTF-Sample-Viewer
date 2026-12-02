@@ -143,7 +143,7 @@ export function ModelsTab() {
                 )}
             </Field>
 
-            {!selectedModelIsDropped && (
+            {!selectedModelIsDropped && flavours.length > 1 && (
                 <Field label="Flavor">
                     <Select
                         value={selectedFlavour}
