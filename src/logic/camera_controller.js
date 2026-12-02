@@ -469,26 +469,20 @@ export function createCameraController(state) {
 
     // Move the camera along with the followed node, keeping its orientation,
     // distance and any pan offset. A running animation (e.g. the focus itself)
-    // has its target goal moved too, so it lands on the node where it is now.
-    // Node transforms update during rendering, after this runs, so the camera
-    // trails the node by one frame. Returns whether the camera moved.
+    // has its target springs moved too, so it lands on the node where it is now.
     const trackFollowed = () => {
-        if (!followed || !isEnabled()) return false;
+        if (!followed || !isEnabled()) return;
         const now = followed.locate();
-        if (!now) return false;
+        if (!now) return;
         const delta = [0, 1, 2].map((i) => now[i] - followed.last[i]);
-        if (delta.every((d) => d === 0)) return false;
+        if (delta.every((d) => d === 0)) return;
         followed.last = now;
-        if (animation) {
-            animation.springs.target.forEach((s, i) => {
-                s.value += delta[i];
-                s.goal += delta[i];
-            });
-        } else {
-            target = target.map((t, i) => t + delta[i]);
-            writeCamera();
-        }
-        return true;
+        animation?.springs.target.forEach((s, i) => {
+            s.value += delta[i];
+            s.goal += delta[i];
+        });
+        target = target.map((t, i) => t + delta[i]);
+        writeCamera();
     };
 
     // Start a one-shot animation that springs the camera's orbit pose toward a
@@ -695,6 +689,9 @@ export function createCameraController(state) {
             const now = locate();
             followed = now ? { locate, last: now } : null;
         },
+        // Move the camera with the followed node. Called once the frame's node
+        // transforms are final and before drawing, so the camera doesn't trail.
+        trackFollowed,
         setProjection: (type) => {
             if (!PROJECTIONS.includes(type) || type === projection) return;
             if (type === "orthographic") {
@@ -803,7 +800,6 @@ export function createCameraController(state) {
             lastTime = now;
 
             feedKeyboard(dt);
-            const followMoved = trackFollowed();
 
             // A camera animation (focus / look-at) drives the camera and
             // suspends incremental input until it settles.
@@ -849,10 +845,7 @@ export function createCameraController(state) {
                 else zoomBy(z.delta);
             }
 
-            return (
-                followMoved ||
-                [oX, oY, pX, pY, sX, sY, z, aX, aY, aZ].some((s) => s.delta !== 0 || !s.settled)
-            );
+            return [oX, oY, pX, pY, sX, sY, z, aX, aY, aZ].some((s) => s.delta !== 0 || !s.settled);
         }
     };
 }
