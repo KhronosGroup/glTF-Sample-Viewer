@@ -9,8 +9,8 @@ export function Tabs({ tabs, activeTab, onSelect }) {
     const tablistRef = useRef(null);
 
     // Moves keyboard focus to a tab, following an arrow-key selection.
-    const focusTab = (id) => {
-        tablistRef.current?.querySelector(`[data-testid="tab-${CSS.escape(id)}"]`)?.focus();
+    const focusTab = (index) => {
+        tablistRef.current?.querySelectorAll('[role="tab"]')[index]?.focus();
     };
 
     // The ARIA tabs pattern: arrow keys move between tabs (the rail is vertical,
@@ -22,17 +22,17 @@ export function Tabs({ tabs, activeTab, onSelect }) {
         switch (event.key) {
             case "ArrowDown":
             case "ArrowRight":
-                next = tabs[(index + 1) % tabs.length];
+                next = (index + 1) % tabs.length;
                 break;
             case "ArrowUp":
             case "ArrowLeft":
-                next = tabs[(index - 1 + tabs.length) % tabs.length];
+                next = (index - 1 + tabs.length) % tabs.length;
                 break;
             case "Home":
-                next = tabs[0];
+                next = 0;
                 break;
             case "End":
-                next = tabs[tabs.length - 1];
+                next = tabs.length - 1;
                 break;
             default:
                 return;
@@ -41,8 +41,8 @@ export function Tabs({ tabs, activeTab, onSelect }) {
         // The camera's keyboard tracker listens on `window`, so swallow the key
         // here to keep tab navigation from also steering the camera.
         event.stopPropagation();
-        onSelect(next.id);
-        focusTab(next.id);
+        onSelect(tabs[next].id);
+        focusTab(next);
     };
 
     return (
@@ -67,7 +67,7 @@ export function Tabs({ tabs, activeTab, onSelect }) {
                             role="tab"
                             aria-selected={expanded}
                             tabIndex={tabbable ? 0 : -1}
-                            data-testid={`tab-${tab.id}`}
+
                             onClick={() => onSelect(tab.id)}
                             onKeyDown={(event) => onKeyDown(event, tab)}
                             className={`focus-visible:outline-accent flex w-full flex-col items-center justify-center gap-2 border-r-8 px-3 py-5 text-center transition-colors focus-visible:-outline-offset-2 focus-visible:outline ${

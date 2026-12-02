@@ -59,7 +59,6 @@ export function Field({
     toggle,
     onToggleChange,
     toggleDisabled = false,
-    toggleTestId,
     children
 }) {
     return (
@@ -70,7 +69,6 @@ export function Field({
                     {toggle !== undefined && (
                         <Switch
                             className="mt-0! w-auto!"
-                            data-testid={toggleTestId}
                             checked={toggle}
                             disabled={toggleDisabled}
                             onChange={onToggleChange}
@@ -839,7 +837,7 @@ export function SectionLabel({ className, children }) {
 /** Shared chrome for a tab panel: the heading (with the tab's icon) and the scroll padding. */
 export function Panel({ title, icon, children }) {
     return (
-        <div data-testid="panel" className="flex min-h-full flex-col px-5 pt-6 pb-12">
+        <div className="flex min-h-full flex-col px-5 pt-6 pb-12">
             <Title icon={icon}>{title}</Title>
             <div className="min-h-0 flex-1">{children}</div>
         </div>

@@ -96,7 +96,6 @@ export function DisplayTab() {
                 onToggleChange={(checked) => {
                     updateLighting({ ibl: checked });
                 }}
-                toggleTestId="switch-ibl"
             >
                 <SegmentedControl
                     label="Environment"

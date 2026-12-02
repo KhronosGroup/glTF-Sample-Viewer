@@ -113,7 +113,6 @@ function ClippingControls({ clipping, onChange }) {
                 toggle={clipping.enabled}
                 onToggleChange={(checked) => update({ enabled: checked })}
                 toggleDisabled={!supportsClipping}
-                toggleTestId="switch-clipping"
             >
                 <div className="flex items-center justify-center gap-2">
                     <SegmentedControl
@@ -211,7 +210,6 @@ export function SettingsTab() {
         <>
             <Field label="Debug Channels">
                 <SelectWithReset
-                    data-testid="select-debug-channel"
                     label="Reset debug channel"
                     value={debugChannel}
                     defaultValue="None"
@@ -247,7 +245,6 @@ export function SettingsTab() {
                     32-bit Framebuffer
                 </Switch>
                 <Switch
-                    data-testid="switch-cull-bounding-volumes"
                     checked={cullByBoundingVolume}
                     onChange={(checked) => updateConfig({ cullByBoundingVolume: checked })}
                 >
@@ -258,7 +255,6 @@ export function SettingsTab() {
             <Field label="Inspection" grouped>
                 {renderToggles(INSPECTION_TOGGLES)}
                 <Switch
-                    data-testid="switch-wireframe"
                     checked={extensions.wireframe}
                     disabled={!supportsWireframe}
                     onChange={toggle({ key: "wireframe" })}
@@ -267,7 +263,6 @@ export function SettingsTab() {
                     {!supportsWireframe && <UnsupportedBadge className="ml-1.5 text-xs" />}
                 </Switch>
                 <Switch
-                    data-testid="switch-bounding-shapes"
                     checked={debugShapes.boundingVolumes}
                     onChange={(checked) =>
                         updateConfigEntry("debugShapes", { boundingVolumes: checked })

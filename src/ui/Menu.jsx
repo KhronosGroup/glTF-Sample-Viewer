@@ -143,7 +143,7 @@ export function Menu({ visible }) {
     };
 
     return (
-        <div data-testid="menu" className={shape()}>
+        <div className={shape()}>
             {openTab && (
                 <OpenPanel key={openTab.id}>
                     <ErrorBoundary>

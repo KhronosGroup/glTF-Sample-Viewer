@@ -84,7 +84,6 @@ export function ModelsTab() {
         <>
             <Field label="Models">
                 <ThumbnailSelect
-                    data-testid="model-select"
                     label="Models"
                     value={selectedModel}
                     onChange={(value) => {
@@ -102,16 +101,12 @@ export function ModelsTab() {
                 {modelTags.length > 0 && (
                     <>
                         <div className="mt-3 flex items-center gap-3">
-                            <ToggleButton
-                                data-testid="model-filter"
-                                pressed={showTags}
-                                onToggle={setShowTags}
-                            >
+                            <ToggleButton pressed={showTags} onToggle={setShowTags}>
                                 <Funnel size={16} aria-hidden="true" />
                                 Filter
                             </ToggleButton>
                             {showTags && (
-                                <p data-testid="model-count" className="text-ink/60 text-sm">
+                                <p className="text-ink/60 text-sm">
                                     {modelCount} {modelCount === 1 ? "asset" : "assets"}
                                 </p>
                             )}
@@ -119,7 +114,7 @@ export function ModelsTab() {
 
                         {showTags && (
                             <>
-                                <div data-testid="model-tags" className="flex mt-4 flex-wrap gap-2">
+                                <div className="flex mt-4 flex-wrap gap-2">
                                     {modelTags.map((tag) => (
                                         <Chip
                                             key={tag}
@@ -131,10 +126,7 @@ export function ModelsTab() {
                                     ))}
                                 </div>
 
-                                <div
-                                    data-testid="model-flavours"
-                                    className="mt-6 flex flex-wrap gap-2"
-                                >
+                                <div className="mt-6 flex flex-wrap gap-2">
                                     {modelFlavours.map((flavour) => (
                                         <Chip
                                             key={flavour}
@@ -154,7 +146,6 @@ export function ModelsTab() {
             {!selectedModelIsDropped && (
                 <Field label="Flavor">
                     <Select
-                        data-testid="flavour-select"
                         value={selectedFlavour}
                         onChange={(value) => {
                             updateSelection({ selectedFlavour: value });
@@ -191,7 +182,6 @@ export function ModelsTab() {
             {cameras.length > 1 && (
                 <Field label="Cameras">
                     <SelectWithReset
-                        data-testid="camera-select"
                         label="Reset camera"
                         value={selectedCamera}
                         defaultValue={-1}
