@@ -1,5 +1,6 @@
 import { subscribeWithSelector } from "zustand/middleware";
 import { createStore } from "zustand/vanilla";
+import { deriveExtensions, deriveLighting } from "./config_derivations.js";
 
 /**
  * An entry in a selectable list published to the UI.
@@ -480,3 +481,52 @@ export const updateConfig = updateSlice("config");
 export const updateUi = updateSlice("ui");
 /** Merges a partial into the `sceneTree` slice. @type {(partial: Partial<SceneTreeState>) => void} */
 export const updateSceneTree = updateSlice("sceneTree");
+
+/**
+ * Shallow-merges a partial into one object-valued entry of the `config` slice,
+ * e.g. `updateConfigEntry("clipping", { enabled: true })`.
+ * @param {keyof ConfigState} key
+ * @param {Object} partial
+ * @returns {void}
+ */
+export const updateConfigEntry = (key, partial) =>
+    viewerStore.setState((state) => ({
+        config: { ...state.config, [key]: { ...state.config[key], ...partial } }
+    }));
+
+// Choices a dependent toggle restores when it comes back on. Kept here rather
+// than in a component because the tabs unmount whenever another one is opened.
+let renderEnvPreference = true;
+let volumePreference = true;
+
+/**
+ * Merges a partial into `config.lighting`, keeping the background visibility
+ * in step with image based lighting (see `deriveLighting`).
+ * @param {Object} partial
+ * @returns {void}
+ */
+export const updateLighting = (partial) => {
+    const { next, preference } = deriveLighting(
+        getViewerState().config.lighting,
+        partial,
+        renderEnvPreference
+    );
+    renderEnvPreference = preference;
+    updateConfigEntry("lighting", next);
+};
+
+/**
+ * Merges a partial into `config.extensions`, keeping volume in step with the
+ * transmission toggles (see `deriveExtensions`).
+ * @param {Object} partial
+ * @returns {void}
+ */
+export const updateExtensions = (partial) => {
+    const { next, preference } = deriveExtensions(
+        getViewerState().config.extensions,
+        partial,
+        volumePreference
+    );
+    volumePreference = preference;
+    updateConfigEntry("extensions", next);
+};

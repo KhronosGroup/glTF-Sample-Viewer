@@ -1,9 +1,13 @@
-import { SlidersHorizontal } from "lucide-react";
 import { Fragment } from "react";
-import { updateSelection, useViewerStore } from "../store.js";
+import {
+    updateConfig,
+    updateConfigEntry,
+    updateExtensions,
+    updateSelection,
+    useViewerStore
+} from "../store.js";
 import {
     Field,
-    Panel,
     RevertButton,
     SegmentedControl,
     SelectWithReset,
@@ -155,18 +159,12 @@ function ClippingControls({ clipping, onChange }) {
     );
 }
 
-export function SettingsTab({
-    extensions,
-    onExtensionsChange,
-    debugChannel,
-    onDebugChannelChange,
-    clipping,
-    onClippingChange,
-    debugShapes,
-    onDebugShapesChange,
-    cullByBoundingVolume,
-    onCullByBoundingVolumeChange
-}) {
+export function SettingsTab() {
+    const extensions = useViewerStore((state) => state.config.extensions);
+    const debugChannel = useViewerStore((state) => state.config.debugChannel);
+    const clipping = useViewerStore((state) => state.config.clipping);
+    const debugShapes = useViewerStore((state) => state.config.debugShapes);
+    const cullByBoundingVolume = useViewerStore((state) => state.config.cullByBoundingVolume);
     const debugchannels = useViewerStore((state) => state.published.debugchannels);
     const usedExtensions = useViewerStore((state) => state.published.usedExtensions);
     const statistics = useViewerStore((state) => state.published.statistics);
@@ -179,7 +177,7 @@ export function SettingsTab({
     const toggle =
         ({ key }) =>
         (checked) =>
-            onExtensionsChange({ [key]: checked });
+            updateExtensions({ [key]: checked });
 
     const disabledFor = (key) => {
         if (key === "volume") {
@@ -210,15 +208,15 @@ export function SettingsTab({
         ));
 
     return (
-        <Panel title="Settings" icon={SlidersHorizontal}>
+        <>
             <Field label="Debug Channels">
                 <SelectWithReset
                     data-testid="select-debug-channel"
                     label="Reset debug channel"
                     value={debugChannel}
                     defaultValue="None"
-                    onChange={onDebugChannelChange}
-                    onReset={() => onDebugChannelChange("None")}
+                    onChange={(value) => updateConfig({ debugChannel: value })}
+                    onReset={() => updateConfig({ debugChannel: "None" })}
                 >
                     {debugchannels
                         .filter((item) => typeof item.title === "string")
@@ -251,7 +249,7 @@ export function SettingsTab({
                 <Switch
                     data-testid="switch-cull-bounding-volumes"
                     checked={cullByBoundingVolume}
-                    onChange={(checked) => onCullByBoundingVolumeChange(checked)}
+                    onChange={(checked) => updateConfig({ cullByBoundingVolume: checked })}
                 >
                     Cull by Shapes
                 </Switch>
@@ -271,7 +269,9 @@ export function SettingsTab({
                 <Switch
                     data-testid="switch-bounding-shapes"
                     checked={debugShapes.boundingVolumes}
-                    onChange={(checked) => onDebugShapesChange({ boundingVolumes: checked })}
+                    onChange={(checked) =>
+                        updateConfigEntry("debugShapes", { boundingVolumes: checked })
+                    }
                 >
                     Bounding Shapes
                 </Switch>
@@ -286,7 +286,7 @@ export function SettingsTab({
                             checked={extensions.morphOverrides}
                             disabled={!extensions.morphing}
                             onChange={(checked) => {
-                                onExtensionsChange({ morphOverrides: checked });
+                                updateExtensions({ morphOverrides: checked });
                                 if (!checked) {
                                     updateSelection({ morphWeightOverrides: {} });
                                 }
@@ -300,14 +300,17 @@ export function SettingsTab({
                             disabled={!extensions.morphing}
                             signedRange={extensions.morphSignedRange}
                             onSignedRangeChange={(value) =>
-                                onExtensionsChange({ morphSignedRange: value })
+                                updateExtensions({ morphSignedRange: value })
                             }
                         />
                     )}
                 </div>
             )}
 
-            <ClippingControls clipping={clipping} onChange={onClippingChange} />
+            <ClippingControls
+                clipping={clipping}
+                onChange={(partial) => updateConfigEntry("clipping", partial)}
+            />
 
             <Field label="Extensions" grouped>
                 {renderToggles(EXTENSION_TOGGLES)}
@@ -320,6 +323,6 @@ export function SettingsTab({
             <Field label="Statistics">
                 <StatList data={statistics} />
             </Field>
-        </Panel>
+        </>
     );
 }

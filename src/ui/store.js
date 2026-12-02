@@ -6,6 +6,9 @@ export {
     updatePublished,
     updateSelection,
     updateConfig,
+    updateConfigEntry,
+    updateLighting,
+    updateExtensions,
     updateUi,
     updateSceneTree
 } from "../logic/viewer_store.js";

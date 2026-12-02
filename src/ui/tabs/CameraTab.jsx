@@ -5,7 +5,6 @@ import {
     ArrowRight,
     ArrowUp,
     ArrowUpDown,
-    Camera,
     Download,
     Keyboard,
     Minus,
@@ -21,7 +20,7 @@ import {
 import { useRef } from "react";
 import { commands } from "../../logic/commands.js";
 import { updateSelection, useViewerStore } from "../store.js";
-import { Button, Field, Panel, SegmentedControl } from "../controls.jsx";
+import { Button, Field, SegmentedControl } from "../controls.jsx";
 import { Slider } from "../Slider.jsx";
 
 const LOOK_AXES = ["+X", "+Y", "+Z", "-X", "-Y", "-Z"];
@@ -236,7 +235,7 @@ export function CameraTab() {
     };
 
     return (
-        <Panel title="Camera" icon={Camera}>
+        <>
             <Field label="Camera Mode">
                 <SegmentedControl
                     label="Camera Mode"
@@ -378,6 +377,6 @@ export function CameraTab() {
                     <ShortcutGroup icon={Keyboard} title="Keyboard" rows={sections.keyboard} />
                 </div>
             </Field>
-        </Panel>
+        </>
     );
 }

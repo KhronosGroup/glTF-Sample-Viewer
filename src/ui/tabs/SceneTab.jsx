@@ -14,7 +14,6 @@ import {
     Layers,
     Lightbulb,
     Link,
-    ListTree,
     Move3d,
     MousePointerClick,
     PaintBucket,
@@ -23,7 +22,7 @@ import {
 import { commands } from "../../logic/commands.js";
 import { canonicalExtensionName, canonicalPropName } from "../../logic/material_naming.js";
 import { setViewerState, updateSceneTree, useViewerStore } from "../store.js";
-import { Field, Panel, SegmentedControl } from "../controls.jsx";
+import { Field, SegmentedControl } from "../controls.jsx";
 import { JsonTree } from "../JsonTree.jsx";
 
 // Icon per entry kind, keyed by the `meta.type` built for each tree entry.
@@ -459,7 +458,7 @@ export function SceneTab() {
         selectedEntry === undefined ? null : (TYPE_ICONS[selectedEntry.meta.type] ?? Folder);
 
     return (
-        <Panel title="Scene" icon={ListTree}>
+        <>
             <svg width="0" height="0" className="absolute" aria-hidden="true">
                 <defs>
                     <filter id="texture-r-channel">
@@ -586,6 +585,6 @@ export function SceneTab() {
                         )}
                 </div>
             )}
-        </Panel>
+        </>
     );
 }

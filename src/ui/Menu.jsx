@@ -11,11 +11,10 @@ import {
     ShieldCheck,
     SlidersHorizontal
 } from "lucide-react";
-import { updateConfig, updateSelection, useViewerStore } from "./store.js";
-import { deriveExtensions, deriveLighting } from "../logic/config_derivations.js";
+import { useViewerStore } from "./store.js";
 import { Tabs, useTabState } from "./Tabs.jsx";
 import { ErrorBoundary } from "./ErrorBoundary.jsx";
-import { prefersReducedMotion } from "./controls.jsx";
+import { Panel, prefersReducedMotion } from "./controls.jsx";
 import { ModelsTab } from "./tabs/ModelsTab.jsx";
 import { CameraTab } from "./tabs/CameraTab.jsx";
 import { DisplayTab } from "./tabs/DisplayTab.jsx";
@@ -27,17 +26,53 @@ import { PhysicsTab } from "./tabs/PhysicsTab.jsx";
 import { SettingsTab } from "./tabs/SettingsTab.jsx";
 import { SceneTab } from "./tabs/SceneTab.jsx";
 
-const TAB_META = [
-    { id: "models", label: "Models", icon: Box },
-    { id: "camera", label: "Camera", icon: Camera },
-    { id: "scene", label: "Scene", icon: ListTree },
-    { id: "display", label: "Display", icon: Image },
-    { id: "validation", label: "Validation", icon: ShieldCheck },
-    { id: "animations", label: "Animations", icon: CirclePlay },
-    { id: "interactivity", label: "Interactivity", icon: DiagramFlowHorizontal },
-    { id: "physics", label: "Physics", icon: Atom },
-    { id: "credits", label: "Credits", icon: Braces },
-    { id: "settings", label: "Settings", icon: SlidersHorizontal }
+/**
+ * Every tab, in rail order. `label` and `icon` serve both the rail and the
+ * panel heading; `Component` renders the panel's content. Optional:
+ * `visible(flags)` hides a tab the loaded asset has no use for, and `Header`
+ * replaces the rail icon (e.g. with a badge).
+ */
+const TABS = [
+    { id: "models", label: "Models", icon: Box, Component: ModelsTab },
+    { id: "camera", label: "Camera", icon: Camera, Component: CameraTab },
+    {
+        id: "scene",
+        label: "Scene",
+        icon: ListTree,
+        Component: SceneTab,
+        visible: (flags) => flags.hasNodes
+    },
+    { id: "display", label: "Display", icon: Image, Component: DisplayTab },
+    {
+        id: "validation",
+        label: "Validation",
+        icon: ShieldCheck,
+        Component: ValidationTab,
+        Header: ValidationCounter
+    },
+    {
+        id: "animations",
+        label: "Animations",
+        icon: CirclePlay,
+        Component: AnimationsTab,
+        visible: (flags) => flags.hasAnimations
+    },
+    {
+        id: "interactivity",
+        label: "Interactivity",
+        icon: DiagramFlowHorizontal,
+        Component: InteractivityTab,
+        visible: (flags) => flags.hasInteractivity
+    },
+    {
+        id: "physics",
+        label: "Physics",
+        icon: Atom,
+        Component: PhysicsTab,
+        visible: (flags) => flags.hasPhysics
+    },
+    { id: "credits", label: "Credits", icon: Braces, Component: CreditsTab },
+    { id: "settings", label: "Settings", icon: SlidersHorizontal, Component: SettingsTab }
 ];
 
 /**
@@ -83,138 +118,18 @@ function OpenPanel({ children }) {
  * was.
  */
 export function Menu({ visible }) {
-    const environmentVisiblePref = useRef(true);
-    const volumePref = useRef(true);
-
-    const selectedVariant = useViewerStore((state) => state.selection.selectedVariant);
-    const lighting = useViewerStore((state) => state.config.lighting);
-    const extensions = useViewerStore((state) => state.config.extensions);
-    const physicsDebug = useViewerStore((state) => state.config.physicsDebug);
-    const clipping = useViewerStore((state) => state.config.clipping);
-    const debugChannel = useViewerStore((state) => state.config.debugChannel);
-    const debugShapes = useViewerStore((state) => state.config.debugShapes);
-    const cullByBoundingVolume = useViewerStore((state) => state.config.cullByBoundingVolume);
-
-    const hasInteractivity = useViewerStore((state) => state.published.hasInteractivity);
-    const hasPhysics = useViewerStore((state) => state.published.hasPhysics);
-    const hasAnimations = useViewerStore((state) => state.published.hasAnimations);
-    const hasNodes = useViewerStore((state) => state.published.hasNodes);
-
-    // The Interactivity tab appears when the asset carries KHR_interactivity and
-    // the extension is enabled; Animations is a separate tab of its own.
-    const showInteractivity = hasInteractivity && extensions.interactivity;
-
-    const tabMeta = TAB_META.filter((tab) => {
-        if (tab.id === "animations") {
-            return hasAnimations;
-        }
-        if (tab.id === "interactivity") {
-            return showInteractivity;
-        }
-        if (tab.id === "physics") {
-            return hasPhysics;
-        }
-        if (tab.id === "scene") {
-            return hasNodes;
-        }
-        return true;
-    });
-    const { activeTab, select } = useTabState(tabMeta.map((tab) => tab.id));
-
-    // Turning IBL off hides the background and remembers the previous choice, so
-    // turning it back on restores it rather than forcing it visible.
-    const updateLighting = (partial) => {
-        const { next, preference } = deriveLighting(
-            lighting,
-            partial,
-            environmentVisiblePref.current
-        );
-        environmentVisiblePref.current = preference;
-        updateConfig({ lighting: { ...lighting, ...next } });
+    const flags = {
+        hasNodes: useViewerStore((state) => state.published.hasNodes),
+        hasAnimations: useViewerStore((state) => state.published.hasAnimations),
+        hasPhysics: useViewerStore((state) => state.published.hasPhysics),
+        // Needs both the asset's KHR_interactivity and the extension switched on.
+        hasInteractivity: useViewerStore(
+            (state) => state.published.hasInteractivity && state.config.extensions.interactivity
+        )
     };
-
-    // Volume is meaningless without either transmission, so it follows them and
-    // remembers the user's choice.
-    const updateExtensions = (partial) => {
-        const { next, preference } = deriveExtensions(extensions, partial, volumePref.current);
-        volumePref.current = preference;
-        updateConfig({ extensions: { ...extensions, ...next } });
-    };
-
-    // The Physics tab's "Collider Shapes" switch drives both the shape-debug pass
-    // (`debugShapes.allShapes`) and the physics collider visualisation
-    // (`physicsDebug.colliders`), so a single change updates the two together.
-    const updateColliderShapes = (checked) => {
-        updateConfig({
-            debugShapes: { ...debugShapes, allShapes: checked },
-            physicsDebug: { ...physicsDebug, colliders: checked }
-        });
-    };
-
-    const renderTab = (id) => {
-        switch (id) {
-            case "models":
-                return (
-                    <ModelsTab
-                        selectedVariant={selectedVariant}
-                        onSelectVariant={(value) => updateSelection({ selectedVariant: value })}
-                    />
-                );
-            case "camera":
-                return <CameraTab />;
-            case "scene":
-                return <SceneTab />;
-            case "display":
-                return <DisplayTab lighting={lighting} onLightingChange={updateLighting} />;
-            case "validation":
-                return <ValidationTab />;
-            case "animations":
-                return <AnimationsTab />;
-            case "interactivity":
-                return <InteractivityTab />;
-            case "credits":
-                return <CreditsTab />;
-            case "physics":
-                return (
-                    <PhysicsTab
-                        debug={physicsDebug}
-                        onDebugChange={(partial) =>
-                            updateConfig({ physicsDebug: { ...physicsDebug, ...partial } })
-                        }
-                        colliderShapes={debugShapes.allShapes}
-                        onColliderShapesChange={updateColliderShapes}
-                    />
-                );
-            case "settings":
-                return (
-                    <SettingsTab
-                        extensions={extensions}
-                        onExtensionsChange={updateExtensions}
-                        debugChannel={debugChannel}
-                        onDebugChannelChange={(value) => updateConfig({ debugChannel: value })}
-                        clipping={clipping}
-                        onClippingChange={(partial) =>
-                            updateConfig({ clipping: { ...clipping, ...partial } })
-                        }
-                        debugShapes={debugShapes}
-                        onDebugShapesChange={(partial) =>
-                            updateConfig({ debugShapes: { ...debugShapes, ...partial } })
-                        }
-                        cullByBoundingVolume={cullByBoundingVolume}
-                        onCullByBoundingVolumeChange={(value) =>
-                            updateConfig({ cullByBoundingVolume: value })
-                        }
-                    />
-                );
-            default:
-                return null;
-        }
-    };
-
-    const tabs = tabMeta.map((tab) => ({
-        ...tab,
-        renderHeader: tab.id === "validation" ? () => <ValidationCounter /> : undefined
-    }));
+    const tabs = TABS.filter((tab) => tab.visible?.(flags) ?? true);
+    const { activeTab, select } = useTabState(tabs.map((tab) => tab.id));
+    const openTab = tabs.find((tab) => tab.id === activeTab);
 
     const collapsed = activeTab === null;
 
@@ -229,9 +144,13 @@ export function Menu({ visible }) {
 
     return (
         <div data-testid="menu" className={shape()}>
-            {!collapsed && (
-                <OpenPanel key={activeTab}>
-                    <ErrorBoundary>{renderTab(activeTab)}</ErrorBoundary>
+            {openTab && (
+                <OpenPanel key={openTab.id}>
+                    <ErrorBoundary>
+                        <Panel title={openTab.label} icon={openTab.icon}>
+                            <openTab.Component />
+                        </Panel>
+                    </ErrorBoundary>
                 </OpenPanel>
             )}
 

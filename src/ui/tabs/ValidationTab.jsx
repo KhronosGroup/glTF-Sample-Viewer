@@ -1,7 +1,7 @@
 import { Copy, Download, ShieldCheck } from "lucide-react";
 import { notify } from "../../logic/notifications.js";
 import { updateConfig, useViewerStore } from "../store.js";
-import { Button, Field, Panel, Switch } from "../controls.jsx";
+import { Button, Field, Switch } from "../controls.jsx";
 import { StatList } from "../StatList.jsx";
 
 function downloadJson(filename, json) {
@@ -79,7 +79,7 @@ export function ValidationTab() {
         messages.filter((message) => message.severity === severity).length;
 
     return (
-        <Panel title="Validation" icon={ShieldCheck}>
+        <>
             {!failed && (
                 <div className="my-6">
                     <StatList
@@ -171,7 +171,7 @@ export function ValidationTab() {
                     glTF-Validator
                 </a>
             </span>
-        </Panel>
+        </>
     );
 }
 

@@ -1,15 +1,7 @@
-import { Download, Image, Upload } from "lucide-react";
+import { Download, Upload } from "lucide-react";
 import { commands } from "../../logic/commands.js";
-import { updateSelection, useViewerStore } from "../store.js";
-import {
-    Button,
-    Field,
-    Panel,
-    RevertButton,
-    SegmentedControl,
-    Select,
-    Switch
-} from "../controls.jsx";
+import { updateLighting, updateSelection, useViewerStore } from "../store.js";
+import { Button, Field, RevertButton, SegmentedControl, Select, Switch } from "../controls.jsx";
 import { Slider } from "../Slider.jsx";
 
 const ENVIRONMENT_ROTATIONS = ["+Z", "-X", "-Z", "+X"];
@@ -31,7 +23,8 @@ const EXPOSURE_TICKS = [
 const formatIblIntensity = (value) => String(Math.round(Math.pow(10, value) * 100.0) / 100.0);
 const formatExposure = (value) => String(Math.round((1.0 / Math.pow(2.0, value)) * 100) / 100);
 
-export function DisplayTab({ lighting, onLightingChange }) {
+export function DisplayTab() {
+    const lighting = useViewerStore((state) => state.config.lighting);
     const tonemaps = useViewerStore((state) => state.published.tonemaps);
     const environments = useViewerStore((state) => state.published.environments);
     const selectedEnvironment = useViewerStore((state) => state.selection.selectedEnvironment);
@@ -44,7 +37,7 @@ export function DisplayTab({ lighting, onLightingChange }) {
         lighting;
 
     return (
-        <Panel title="Display" icon={Image}>
+        <>
             <Field label="Capture Canvas">
                 <Button onClick={() => commands.captureCanvas()}>
                     <Download size={16} aria-hidden="true" />
@@ -56,7 +49,7 @@ export function DisplayTab({ lighting, onLightingChange }) {
                 <Switch
                     checked={punctualLights}
                     onChange={(checked) => {
-                        onLightingChange({ punctualLights: checked });
+                        updateLighting({ punctualLights: checked });
                     }}
                 >
                     Punctual Lights
@@ -73,10 +66,10 @@ export function DisplayTab({ lighting, onLightingChange }) {
                     ticks={EXPOSURE_TICKS}
                     formatter={formatExposure}
                     onChange={(value) => {
-                        onLightingChange({ exposure: value });
+                        updateLighting({ exposure: value });
                     }}
                     onReset={() => {
-                        onLightingChange({ exposure: 0 });
+                        updateLighting({ exposure: 0 });
                     }}
                     resetLabel="Reset exposure"
                 />
@@ -86,7 +79,7 @@ export function DisplayTab({ lighting, onLightingChange }) {
                 <Select
                     value={toneMap}
                     onChange={(value) => {
-                        onLightingChange({ toneMap: value });
+                        updateLighting({ toneMap: value });
                     }}
                 >
                     {tonemaps.map((item) => (
@@ -101,7 +94,7 @@ export function DisplayTab({ lighting, onLightingChange }) {
                 label="Environment Lighting"
                 toggle={ibl}
                 onToggleChange={(checked) => {
-                    onLightingChange({ ibl: checked });
+                    updateLighting({ ibl: checked });
                 }}
                 toggleTestId="switch-ibl"
             >
@@ -113,7 +106,7 @@ export function DisplayTab({ lighting, onLightingChange }) {
                     ]}
                     value={renderEnv ? "environment" : "color"}
                     onChange={(mode) => {
-                        onLightingChange({ renderEnv: mode === "environment" });
+                        updateLighting({ renderEnv: mode === "environment" });
                     }}
                 />
                 {renderEnv ? (
@@ -122,7 +115,7 @@ export function DisplayTab({ lighting, onLightingChange }) {
                         checked={blurEnv}
                         disabled={!ibl}
                         onChange={(checked) => {
-                            onLightingChange({ blurEnv: checked });
+                            updateLighting({ blurEnv: checked });
                         }}
                     >
                         Blur
@@ -156,10 +149,10 @@ export function DisplayTab({ lighting, onLightingChange }) {
                         ticks={IBL_INTENSITY_TICKS}
                         formatter={formatIblIntensity}
                         onChange={(value) => {
-                            onLightingChange({ iblIntensity: value });
+                            updateLighting({ iblIntensity: value });
                         }}
                         onReset={() => {
-                            onLightingChange({ iblIntensity: 0 });
+                            updateLighting({ iblIntensity: 0 });
                         }}
                         resetLabel="Reset intensity"
                     />
@@ -215,12 +208,12 @@ export function DisplayTab({ lighting, onLightingChange }) {
                             }))}
                             value={rotation}
                             onChange={(value) => {
-                                onLightingChange({ rotation: value });
+                                updateLighting({ rotation: value });
                             }}
                         />
                     </Field>
                 </>
             )}
-        </Panel>
+        </>
     );
 }

@@ -1,7 +1,7 @@
-import { CirclePlay, Pause, Play } from "lucide-react";
+import { Pause, Play } from "lucide-react";
 import { commands } from "../../logic/commands.js";
 import { updateSelection, useViewerStore } from "../store.js";
-import { Field, Panel, PlaybackControls, Switch } from "../controls.jsx";
+import { Field, PlaybackControls, Switch } from "../controls.jsx";
 import { Slider } from "../Slider.jsx";
 
 const formatTime = (value) => `${value.toFixed(2)} s`;
@@ -35,7 +35,7 @@ export function AnimationsTab() {
     };
 
     return (
-        <Panel title="Animations" icon={CirclePlay}>
+        <>
             {hasAnimations && (
                 <PlaybackControls
                     active={animationState}
@@ -98,6 +98,6 @@ export function AnimationsTab() {
                     )}
                 </div>
             )}
-        </Panel>
+        </>
     );
 }

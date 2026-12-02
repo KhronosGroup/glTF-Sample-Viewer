@@ -76,8 +76,8 @@ export function Tabs({ tabs, activeTab, onSelect }) {
                                     : "hover:bg-rail-hover border-transparent"
                             }`}
                         >
-                            {tab.renderHeader ? (
-                                tab.renderHeader(expanded)
+                            {tab.Header ? (
+                                <tab.Header />
                             ) : (
                                 <Icon size={26} strokeWidth={1.75} aria-hidden="true" />
                             )}

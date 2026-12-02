@@ -1,11 +1,10 @@
-import { Box, Funnel } from "lucide-react";
+import { Funnel } from "lucide-react";
 import { useState } from "react";
 
 import { commands } from "../../logic/commands.js";
 import { updateSelection, useViewerStore } from "../store.js";
 import {
     Field,
-    Panel,
     Radio,
     RadioGroup,
     Select,
@@ -38,7 +37,7 @@ function Chip({ label, selected, disabled, onToggle }) {
     );
 }
 
-export function ModelsTab({ selectedVariant, onSelectVariant }) {
+export function ModelsTab() {
     const models = useViewerStore((state) => state.published.models);
     const modelCount = useViewerStore((state) => state.published.modelCount);
     const modelTags = useViewerStore((state) => state.published.modelTags);
@@ -62,11 +61,10 @@ export function ModelsTab({ selectedVariant, onSelectVariant }) {
     const selectedFlavour = useViewerStore((state) => state.selection.selectedFlavour);
     const selectedScene = useViewerStore((state) => state.selection.selectedScene);
     const selectedCamera = useViewerStore((state) => state.selection.selectedCamera);
+    const selectedVariant = useViewerStore((state) => state.selection.selectedVariant);
     const [showTags, setShowTags] = useState(false);
 
-    const selectVariant = (value) => {
-        onSelectVariant(value);
-    };
+    const selectVariant = (value) => updateSelection({ selectedVariant: value });
 
     const toggleTag = (tag, enabled) => {
         commands.modelTagsChanged(
@@ -83,7 +81,7 @@ export function ModelsTab({ selectedVariant, onSelectVariant }) {
     };
 
     return (
-        <Panel title="Models" icon={Box}>
+        <>
             <Field label="Models">
                 <ThumbnailSelect
                     data-testid="model-select"
@@ -236,6 +234,6 @@ export function ModelsTab({ selectedVariant, onSelectVariant }) {
                     )}
                 </Field>
             )}
-        </Panel>
+        </>
     );
 }

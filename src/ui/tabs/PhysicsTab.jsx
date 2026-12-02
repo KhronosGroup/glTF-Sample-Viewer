@@ -1,23 +1,24 @@
-import { Atom, Pause, Play, StepForward } from "lucide-react";
+import { Pause, Play, StepForward } from "lucide-react";
 import { commands } from "../../logic/commands.js";
-import { updateSelection, useViewerStore } from "../store.js";
+import { updateConfigEntry, updateSelection, useViewerStore } from "../store.js";
 import {
     Field,
     OutlineButton,
-    Panel,
     PlaybackControls,
     SectionLabel,
     Select,
     Switch
 } from "../controls.jsx";
 
-export function PhysicsTab({ debug, onDebugChange, colliderShapes, onColliderShapesChange }) {
+export function PhysicsTab() {
+    const debug = useViewerStore((state) => state.config.physicsDebug);
+    const colliderShapes = useViewerStore((state) => state.config.debugShapes.allShapes);
     const physicsState = useViewerStore((state) => state.selection.physicsState);
     const physicsEngineVersion = useViewerStore((state) => state.published.physicsEngineVersion);
     const physxLabel = `Nvidia PhysX${physicsEngineVersion !== undefined ? ` ${physicsEngineVersion}` : ""}`;
 
     return (
-        <Panel title="Physics" icon={Atom}>
+        <>
             <PlaybackControls
                 active={physicsState}
                 onText="Pause"
@@ -43,7 +44,7 @@ export function PhysicsTab({ debug, onDebugChange, colliderShapes, onColliderSha
                 <Select
                     value={debug.engine}
                     onChange={(value) => {
-                        onDebugChange({ engine: value });
+                        updateConfigEntry("physicsDebug", { engine: value });
                     }}
                 >
                     <option value="nvidia-physx">{physxLabel}</option>
@@ -55,7 +56,10 @@ export function PhysicsTab({ debug, onDebugChange, colliderShapes, onColliderSha
                 <Switch
                     checked={colliderShapes}
                     onChange={(checked) => {
-                        onColliderShapesChange(checked);
+                        // One switch drives both the shape-debug pass and the
+                        // physics collider visualisation.
+                        updateConfigEntry("debugShapes", { allShapes: checked });
+                        updateConfigEntry("physicsDebug", { colliders: checked });
                     }}
                 >
                     Collider Shapes
@@ -63,12 +67,12 @@ export function PhysicsTab({ debug, onDebugChange, colliderShapes, onColliderSha
                 <Switch
                     checked={debug.joints}
                     onChange={(checked) => {
-                        onDebugChange({ joints: checked });
+                        updateConfigEntry("physicsDebug", { joints: checked });
                     }}
                 >
                     Joint Gizmos
                 </Switch>
             </div>
-        </Panel>
+        </>
     );
 }

@@ -1,16 +1,8 @@
-import { ChevronRight, DiagramFlowHorizontal, Pause, Play, Send } from "lucide-react";
+import { ChevronRight, Pause, Play, Send } from "lucide-react";
 import { useState } from "react";
 import { commands } from "../../logic/commands.js";
 import { updateSelection, useViewerStore } from "../store.js";
-import {
-    Button,
-    Field,
-    Panel,
-    PlaybackControls,
-    Radio,
-    RadioGroup,
-    SectionLabel
-} from "../controls.jsx";
+import { Button, Field, PlaybackControls, Radio, RadioGroup, SectionLabel } from "../controls.jsx";
 import { CustomEventInput, defaultValueForType } from "./CustomEventInput.jsx";
 
 // Scalar argument types are declared as single-element arrays in the event, but
@@ -70,7 +62,7 @@ export function InteractivityTab() {
     };
 
     return (
-        <Panel title="Interactivity" icon={DiagramFlowHorizontal}>
+        <>
             {hasInteractivity && (
                 <PlaybackControls
                     active={graphState}
@@ -186,6 +178,6 @@ export function InteractivityTab() {
                     ))}
                 </div>
             )}
-        </Panel>
+        </>
     );
 }
