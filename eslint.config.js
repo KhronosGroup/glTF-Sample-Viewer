@@ -54,7 +54,7 @@ export default [
         }
     },
     {
-        ignores: ["/**/dist/*", "**/libs/*", "test-results/*", "playwright-report/*"]
+        ignores: ["/**/dist/*", "**/libs/*"]
     },
     eslintConfigPrettier
 ];
