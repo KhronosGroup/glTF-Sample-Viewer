@@ -780,7 +780,8 @@ export function RadioGroup({ label, children }) {
     );
 }
 
-export function Radio({ name, value, checked, onChange, children }) {
+/** One option of a RadioGroup. With `onDeselect`, clicking it again while checked clears it. */
+export function Radio({ name, value, checked, onChange, onDeselect, children }) {
     return (
         <label
             className={classNames(
@@ -794,6 +795,8 @@ export function Radio({ name, value, checked, onChange, children }) {
                 name={name}
                 checked={checked}
                 onChange={() => onChange(value)}
+                // A checked radio fires no change event, only a click.
+                onClick={checked && onDeselect ? onDeselect : undefined}
             />
             <span className="text-base font-light">{children}</span>
         </label>

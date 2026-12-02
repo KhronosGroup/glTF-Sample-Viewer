@@ -199,11 +199,9 @@ export function ModelsTab() {
 
             {materialVariants.length > 0 && (
                 <Field label="Variants">
-                    {/* "None" is drawn here rather than listed with the variants: it
-                        selects null, which no variant name can collide with. */}
                     {materialVariants.length >= VARIANT_LIST_LIMIT ? (
-                        // A select's values are strings; the renderer never leaves a
-                        // variant with an empty name, so "" can stand for none.
+                        // A select can't be cleared, so it lists a None entry. Its
+                        // value "" is no variant's name: the renderer names them all.
                         <Select
                             value={selectedVariant ?? ""}
                             onChange={(value) => selectVariant(value === "" ? null : value)}
@@ -216,15 +214,8 @@ export function ModelsTab() {
                             ))}
                         </Select>
                     ) : (
+                        // Clicking the checked variant again clears it.
                         <RadioGroup label="Variants">
-                            <Radio
-                                name="material-variant"
-                                value={null}
-                                checked={selectedVariant === null}
-                                onChange={selectVariant}
-                            >
-                                None
-                            </Radio>
                             {materialVariants.map((item) => (
                                 <Radio
                                     key={item}
@@ -232,6 +223,7 @@ export function ModelsTab() {
                                     value={item}
                                     checked={selectedVariant === item}
                                     onChange={selectVariant}
+                                    onDeselect={() => selectVariant(null)}
                                 >
                                     {item}
                                 </Radio>
