@@ -326,12 +326,12 @@ function DetailBox({ box, open, onToggle }) {
     const Icon = BOX_ICONS[box.type] ?? Folder;
 
     return (
-        <div className="rounded-md bg-card">
+        <div className="border-ink/15 rounded-md border">
             <button
                 type="button"
                 aria-expanded={open}
                 onClick={onToggle}
-                className="focus-visible:outline-accent flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-card-inner focus-visible:outline"
+                className="focus-visible:outline-accent flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-card focus-visible:outline"
             >
                 <Icon size={14} className="text-ink-dim shrink-0" aria-hidden="true" />
                 <span className="flex min-w-0 flex-1 flex-col">
