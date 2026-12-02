@@ -61,7 +61,7 @@ function visibleMessages(report, ignore) {
     );
 }
 
-export function ValidatorTab() {
+export function ValidationTab() {
     const report = useViewerStore((state) => state.published.validationReport);
     const ignoreMissingTangents = useViewerStore((state) => state.config.ignoreMissingTangents);
     const ignoreUnknownAttributes = useViewerStore((state) => state.config.ignoreUnknownAttributes);
@@ -176,7 +176,7 @@ export function ValidatorTab() {
 }
 
 /**
- * Badge shown on the Validator tab header.
+ * Badge shown on the Validation tab header.
  */
 export function ValidationCounter() {
     const report = useViewerStore((state) => state.published.validationReport);

@@ -760,7 +760,7 @@ export function RevertButton({ onClick, label, className, disabled = false }) {
 }
 
 /**
- * Play/pause plus reset. The animation, graph and physics panels each had their
+ * Play/pause plus reset. The Animations, Interactivity and Physics tabs each had their
  * own copy of this row, with three different reset buttons.
  */
 export function PlaybackControls({ active, onText, offText, onIcon, offIcon, onToggle, onReset }) {

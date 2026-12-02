@@ -199,7 +199,7 @@ export const initViewer = async (canvas) => {
     });
 
     // Custom-event throw counters change while the graph runs, so the counters in
-    // the Graphs tab are refreshed through this callback rather than a store write
+    // the Interactivity tab are refreshed through this callback rather than a store write
     // on every frame.
     state.graphController.onCustomEventsChanged = () => {
         updatePublished({ customEvents: state.graphController.customEventGroups() });

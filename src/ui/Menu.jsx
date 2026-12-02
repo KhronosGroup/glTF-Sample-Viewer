@@ -19,7 +19,7 @@ import { prefersReducedMotion } from "./controls.jsx";
 import { ModelsTab } from "./tabs/ModelsTab.jsx";
 import { CameraTab } from "./tabs/CameraTab.jsx";
 import { DisplayTab } from "./tabs/DisplayTab.jsx";
-import { ValidationCounter, ValidatorTab } from "./tabs/ValidatorTab.jsx";
+import { ValidationCounter, ValidationTab } from "./tabs/ValidationTab.jsx";
 import { CreditsTab } from "./tabs/CreditsTab.jsx";
 import { AnimationsTab } from "./tabs/AnimationsTab.jsx";
 import { InteractivityTab } from "./tabs/InteractivityTab.jsx";
@@ -32,7 +32,7 @@ const TAB_META = [
     { id: "camera", label: "Camera", icon: Camera },
     { id: "scene", label: "Scene", icon: ListTree },
     { id: "display", label: "Display", icon: Image },
-    { id: "validator", label: "Validation", icon: ShieldCheck },
+    { id: "validation", label: "Validation", icon: ShieldCheck },
     { id: "animations", label: "Animations", icon: CirclePlay },
     { id: "interactivity", label: "Interactivity", icon: DiagramFlowHorizontal },
     { id: "physics", label: "Physics", icon: Atom },
@@ -166,8 +166,8 @@ export function Menu({ visible }) {
                 return <SceneTab />;
             case "display":
                 return <DisplayTab lighting={lighting} onLightingChange={updateLighting} />;
-            case "validator":
-                return <ValidatorTab />;
+            case "validation":
+                return <ValidationTab />;
             case "animations":
                 return <AnimationsTab />;
             case "interactivity":
@@ -213,7 +213,7 @@ export function Menu({ visible }) {
 
     const tabs = tabMeta.map((tab) => ({
         ...tab,
-        renderHeader: tab.id === "validator" ? () => <ValidationCounter /> : undefined
+        renderHeader: tab.id === "validation" ? () => <ValidationCounter /> : undefined
     }));
 
     const collapsed = activeTab === null;

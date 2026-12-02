@@ -108,7 +108,7 @@ export function useTabState(tabIds) {
     // null collapses the panel and leaves only the rail.
     const [selectedTab, setSelectedTab] = useState(tabIds[0]);
 
-    // Physics and graphs tabs come and go with the asset, so a selection that
+    // Physics and Interactivity tabs come and go with the asset, so a selection that
     // disappeared is resolved during render rather than in an effect.
     const activeTab =
         selectedTab !== null && !tabIds.includes(selectedTab) ? tabIds[0] : selectedTab;
