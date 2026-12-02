@@ -9,7 +9,8 @@
     "node": "^20.19.0 || ^22.13.0 || >=24"
   },
   "overrides": {
-    "minimatch": "^11.0.1"
+    "minimatch": "^11.0.1",
+    "cross-spawn": "^7.0.7"
   },
   "workspaces": [
     "glTF-Sample-Renderer"
@@ -47,25 +48,25 @@
     "@khronosgroup/gltf-viewer": "*",
     "draco3d": "^1.5.8",
     "gltf-validator": "^2.0.0-dev.3.10",
-    "lucide-react": "^1.61.0",
+    "lucide-react": "^1.86.0",
     "normalize-wheel": "^1.0.1",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "simple-dropzone": "^0.8.0",
-    "zustand": "^5.0.16"
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "^1.63.0",
-    "@tailwindcss/vite": "^4.3.3",
-    "@vitejs/plugin-react": "^6.1.1",
-    "eslint": "^10.13.0",
-    "eslint-config-prettier": "^10.1.8",
+    "@playwright/test": "^1.65.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-react": "^6.3.1",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "globals": "^17.13.0",
-    "prettier": "^3.6.2",
-    "tailwindcss": "^4.3.3",
-    "vite": "^8.3.5",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.1",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.1",
     "vite-plugin-static-copy": "^4.1.1"
   },
   "bugs": {
