@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef } from "react";
 import {
-    Atom,
     Box,
     Braces,
     Camera,
+    CircleBounce,
     Clapperboard,
     DiagramFlowHorizontal,
     Image,
@@ -67,7 +67,7 @@ const TABS = [
     {
         id: "physics",
         label: "Physics",
-        icon: Atom,
+        icon: CircleBounce,
         Component: PhysicsTab,
         visible: (flags) => flags.hasPhysics
     },
