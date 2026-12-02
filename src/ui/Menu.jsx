@@ -24,7 +24,7 @@ import { CreditsTab } from "./tabs/CreditsTab.jsx";
 import { AnimationsTab } from "./tabs/AnimationsTab.jsx";
 import { InteractivityTab } from "./tabs/InteractivityTab.jsx";
 import { PhysicsTab } from "./tabs/PhysicsTab.jsx";
-import { AdvancedTab } from "./tabs/AdvancedTab.jsx";
+import { SettingsTab } from "./tabs/SettingsTab.jsx";
 import { SceneTab } from "./tabs/SceneTab.jsx";
 
 const TAB_META = [
@@ -37,7 +37,7 @@ const TAB_META = [
     { id: "interactivity", label: "Interactivity", icon: DiagramFlowHorizontal },
     { id: "physics", label: "Physics", icon: Atom },
     { id: "credits", label: "Credits", icon: Braces },
-    { id: "advanced", label: "Settings", icon: SlidersHorizontal }
+    { id: "settings", label: "Settings", icon: SlidersHorizontal }
 ];
 
 /**
@@ -185,9 +185,9 @@ export function Menu({ visible }) {
                         onColliderShapesChange={updateColliderShapes}
                     />
                 );
-            case "advanced":
+            case "settings":
                 return (
-                    <AdvancedTab
+                    <SettingsTab
                         extensions={extensions}
                         onExtensionsChange={updateExtensions}
                         debugChannel={debugChannel}

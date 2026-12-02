@@ -74,8 +74,8 @@ or other branch previews. Preview cleanup runs from the workflow on the default 
 - Select different material variants
 - Enable/disable specific animations
 - Enable/disable glTF features/extensions and view debug channels
-- Override morph target weights in the Morph Overrides section of Advanced
-  Controls (shown for models with morph targets). Its switch reveals a flat list
+- Override morph target weights in the Morph Overrides section of the
+  Settings tab (shown for models with morph targets). Its switch reveals a flat list
   of nodes in the selected scene, identified by node names (or mesh names/node
   indices) and target names from `mesh.extras.targetNames`. Each target has a
   0 to 1 slider and a numeric input for any value. Controls start unset; setting

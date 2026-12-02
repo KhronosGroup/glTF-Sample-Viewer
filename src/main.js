@@ -24,7 +24,7 @@ import { attachDropZone } from "./logic/canvas_input.js";
 import { validateBytes } from "gltf-validator";
 
 // Toggles that only flip a flag in renderingParameters.enabledExtensions.
-// Maps the Advanced panel extension keys to their renderingParameters.enabledExtensions keys.
+// Maps the Settings tab extension keys to their renderingParameters.enabledExtensions keys.
 const EXTENSION_KEYS = {
     clearcoat: "KHR_materials_clearcoat",
     sheen: "KHR_materials_sheen",

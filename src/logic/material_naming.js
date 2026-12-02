@@ -1,5 +1,5 @@
 // Canonical display names for material properties and extensions, shared between
-// the Advanced controls toggles and the scene-tree material inspector.
+// the Settings tab toggles and the scene-tree material inspector.
 
 // Fixed display names for a few abbreviations the generic pretty-printer would
 // mangle (e.g. camera projections).
@@ -12,7 +12,7 @@ const FIXED_NAMES = {
 };
 
 // Canonical display name for each material extension. Mirrors the labels used by
-// the Advanced controls toggles.
+// the Settings tab toggles.
 const MATERIAL_EXTENSION_NAMES = {
     KHR_materials_anisotropy: "Anisotropy",
     KHR_materials_clearcoat: "Clearcoat",

@@ -155,7 +155,7 @@ function ClippingControls({ clipping, onChange }) {
     );
 }
 
-export function AdvancedTab({
+export function SettingsTab({
     extensions,
     onExtensionsChange,
     debugChannel,
