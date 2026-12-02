@@ -81,18 +81,16 @@ export function ValidationTab() {
     return (
         <>
             {!failed && (
-                <div className="my-6">
-                    <StatList
-                        data={{
-                            Errors: countOf(0),
-                            Warnings: countOf(1),
-                            Infos: countOf(2)
-                        }}
-                    />
-                </div>
+                <StatList
+                    data={{
+                        Errors: countOf(0),
+                        Warnings: countOf(1),
+                        Infos: countOf(2)
+                    }}
+                />
             )}
 
-            {failed && <p className="my-2.5 text-red-400">{report.error}</p>}
+            {failed && <p className="text-red-400">{report.error}</p>}
 
             <Field label="Ignore">
                 <Switch
@@ -119,13 +117,13 @@ export function ValidationTab() {
             </Field>
 
             {messages.length > 0 && (
-                <ul className="my-4 space-y-2">
+                <ul className="flex flex-col gap-2">
                     {messages.map((message, index) => {
                         const severity = severityMeta(message.severity);
                         return (
                             <li
                                 key={index}
-                                className="border-ink/10 min-w-0 rounded-md border px-3 py-2"
+                                className="border-ink/10 flex min-w-0 flex-col gap-1 rounded-md border px-3 py-2"
                             >
                                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                                     <span
@@ -140,7 +138,7 @@ export function ValidationTab() {
                                         </span>
                                     )}
                                 </div>
-                                <p className="mt-1 text-sm break-words">{message.message}</p>
+                                <p className="text-sm break-words">{message.message}</p>
                             </li>
                         );
                     })}
@@ -148,7 +146,7 @@ export function ValidationTab() {
             )}
 
             {!failed && (
-                <div className="flex shrink-0 flex-col items-start gap-3 my-6">
+                <div className="flex shrink-0 flex-col items-start gap-3">
                     <Button onClick={() => copyToClipboard(JSON.stringify(report, undefined, 4))}>
                         <Copy size={16} aria-hidden="true" />
                         Copy
@@ -160,7 +158,7 @@ export function ValidationTab() {
                 </div>
             )}
 
-            <span className="text-ink/70 mt-6 text-sm">
+            <p className="text-ink/70 text-sm">
                 Powered by{" "}
                 <a
                     href="https://github.com/KhronosGroup/glTF-Validator"
@@ -170,7 +168,7 @@ export function ValidationTab() {
                 >
                     glTF-Validator
                 </a>
-            </span>
+            </p>
         </>
     );
 }

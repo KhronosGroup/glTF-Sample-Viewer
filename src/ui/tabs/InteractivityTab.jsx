@@ -2,7 +2,7 @@ import { ChevronRight, Pause, Play, Send } from "lucide-react";
 import { useState } from "react";
 import { commands } from "../../logic/commands.js";
 import { updateSelection, useViewerStore } from "../store.js";
-import { Button, Field, PlaybackControls, Radio, RadioGroup, SectionLabel } from "../controls.jsx";
+import { Button, Field, PlaybackControls, Radio, RadioGroup } from "../controls.jsx";
 import { CustomEventInput, defaultValueForType } from "./CustomEventInput.jsx";
 
 // Scalar argument types are declared as single-element arrays in the event, but
@@ -98,12 +98,11 @@ export function InteractivityTab() {
             )}
 
             {customEvents.length > 0 && (
-                <div className="mt-10 mb-6">
-                    <SectionLabel>Custom events</SectionLabel>
+                <Field label="Custom events">
                     {customEvents.map((group) => (
-                        <div key={group.asset ?? "root"} className="mt-4">
+                        <div key={group.asset ?? "root"} className="flex flex-col gap-2">
                             {group.asset !== undefined && (
-                                <div className="text-ink-dim mb-2 text-xs font-medium uppercase tracking-wide">
+                                <div className="text-ink-dim text-xs font-medium uppercase tracking-wide">
                                     {group.asset}
                                 </div>
                             )}
@@ -140,8 +139,8 @@ export function InteractivityTab() {
                                                 </span>
                                             </button>
                                             {isExpanded && (
-                                                <div className="px-3 pt-1 pb-3">
-                                                    <div className="space-y-3">
+                                                <div className="flex flex-col gap-4 px-3 pt-1 pb-3">
+                                                    <div className="flex flex-col gap-3">
                                                         {Object.entries(
                                                             currentEvent.values ?? {}
                                                         ).map(([name, definition]) => (
@@ -162,8 +161,8 @@ export function InteractivityTab() {
                                                             />
                                                         ))}
                                                     </div>
-                                                    <div className="mt-4 flex justify-end">
-                                                        <Button className="w-28" onClick={send}>
+                                                    <div className="flex justify-end">
+                                                        <Button className="min-w-28" onClick={send}>
                                                             <Send size={16} aria-hidden="true" />
                                                             Send
                                                         </Button>
@@ -176,7 +175,7 @@ export function InteractivityTab() {
                             </div>
                         </div>
                     ))}
-                </div>
+                </Field>
             )}
         </>
     );

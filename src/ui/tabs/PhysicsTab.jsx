@@ -1,14 +1,7 @@
 import { Pause, Play, StepForward } from "lucide-react";
 import { commands } from "../../logic/commands.js";
 import { updateConfigEntry, updateSelection, useViewerStore } from "../store.js";
-import {
-    Field,
-    OutlineButton,
-    PlaybackControls,
-    SectionLabel,
-    Select,
-    Switch
-} from "../controls.jsx";
+import { Field, OutlineButton, PlaybackControls, Select, Switch } from "../controls.jsx";
 
 export function PhysicsTab() {
     const debug = useViewerStore((state) => state.config.physicsDebug);
@@ -51,8 +44,7 @@ export function PhysicsTab() {
                 </Select>
             </Field>
 
-            <SectionLabel>Inspection</SectionLabel>
-            <div className="mb-4 flex flex-col items-start gap-2">
+            <Field label="Inspection">
                 <Switch
                     checked={colliderShapes}
                     onChange={(checked) => {
@@ -72,7 +64,7 @@ export function PhysicsTab() {
                 >
                     Joint Gizmos
                 </Switch>
-            </div>
+            </Field>
         </>
     );
 }

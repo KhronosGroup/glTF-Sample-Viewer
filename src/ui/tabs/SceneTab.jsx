@@ -85,7 +85,7 @@ function TreeRow({ entry, depth, selectedKey, expandedKeys, onToggleExpand, onSe
                 className={`flex min-w-max cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 select-none ${
                     selected ? "bg-accent-dim" : "hover:bg-card"
                 }`}
-                style={{ paddingLeft: `${depth * 14 + 4}px` }}
+                style={{ paddingLeft: `${depth * 14}px` }}
                 title={entry.name}
                 onClick={() => onSelect(entry)}
                 onDoubleClick={() => {
@@ -106,7 +106,7 @@ function TreeRow({ entry, depth, selectedKey, expandedKeys, onToggleExpand, onSe
                             onToggleExpand(entry.key);
                         }}
                         onDoubleClick={(event) => event.stopPropagation()}
-                        className="text-ink-dim hover:bg-card-inner hover:text-ink active:bg-accent-dim -ml-1 flex size-5 shrink-0 items-center justify-center rounded transition-colors"
+                        className="text-ink-dim hover:bg-card-inner hover:text-ink active:bg-accent-dim flex size-5 shrink-0 items-center justify-center rounded transition-colors"
                     >
                         <ChevronRight
                             size={14}
@@ -115,7 +115,7 @@ function TreeRow({ entry, depth, selectedKey, expandedKeys, onToggleExpand, onSe
                         />
                     </button>
                 ) : (
-                    <span className="-ml-1 size-5 shrink-0" aria-hidden="true" />
+                    <span className="size-5 shrink-0" aria-hidden="true" />
                 )}
                 <TypeIcon size={14} className="text-ink-dim shrink-0" aria-hidden="true" />
                 <span className="truncate text-sm">{entry.name}</span>
@@ -228,13 +228,13 @@ function GroupedProps({ values }) {
 
 function PropsGroup({ name, props, header = true }) {
     return (
-        <div>
+        <div className="flex flex-col gap-0.5">
             {header && (
                 <p className="text-ink/70 text-xs font-medium uppercase tracking-wide">
                     {canonicalExtensionName(name) ?? canonicalPropName(name)}
                 </p>
             )}
-            <div className="mt-0.5 flex flex-col gap-0.5">
+            <div className="flex flex-col gap-0.5">
                 {Object.entries(props).map(([key, value]) => (
                     <PropsValue key={key} name={key} value={value} />
                 ))}
@@ -362,7 +362,7 @@ function DetailBox({ box, open, onToggle }) {
                     {box.previews !== undefined && box.previews.length > 0 && (
                         <div className="p-1.5 flex flex-wrap gap-2">
                             {box.previews.map((preview) => (
-                                <div key={preview.label} className="w-14">
+                                <div key={preview.label} className="flex w-14 flex-col gap-0.5">
                                     <img
                                         src={preview.src}
                                         alt={preview.label}
@@ -377,7 +377,7 @@ function DetailBox({ box, open, onToggle }) {
                                         }}
                                     />
                                     <p
-                                        className="text-ink/70 mt-0.5 text-center text-[10px]"
+                                        className="text-ink/70 text-center text-[10px]"
                                         title={preview.label}
                                     >
                                         {preview.label}
@@ -501,9 +501,7 @@ export function SceneTab() {
                 </Field>
             )}
 
-            <div
-                className={`max-h-[50vh] overflow-x-auto overflow-y-auto ${hasExternalAssets ? "mt-4" : ""}`}
-            >
+            <div className="max-h-[50vh] overflow-x-auto overflow-y-auto">
                 {tree.length === 0 ? (
                     <p className="text-ink-dim text-sm">
                         {mode === "nodes"
@@ -526,7 +524,7 @@ export function SceneTab() {
             </div>
 
             <div
-                className="text-ink/50 mt-6 flex items-center justify-end gap-1.5 text-xs"
+                className="text-ink/50 flex items-center justify-end gap-1.5 text-xs"
                 title="Double click to focus node"
             >
                 <MousePointerClick size={12} aria-hidden="true" />
@@ -534,38 +532,47 @@ export function SceneTab() {
             </div>
 
             {selectedEntry !== undefined && (
-                <div className="mt-6 border-t border-ink/20 pt-4">
-                    <div className="flex items-center gap-2">
-                        {SelectedTypeIcon && (
-                            <SelectedTypeIcon
-                                size={16}
-                                className="text-ink-dim shrink-0"
-                                aria-hidden="true"
-                            />
-                        )}
-                        <h3
-                            className="min-w-0 flex-1 truncate font-medium flex gap-2"
-                            title={selectedEntry.name}
-                        >
-                            <div className="truncate">{selectedEntry.name}</div>
-                            {selectedEntry.index !== undefined && (
-                                <div className="text-ink/70">#{selectedEntry.index}</div>
+                <div className="flex flex-col gap-3 border-t border-ink/20 pt-4">
+                    <div className="flex flex-col gap-1">
+                        <div className="flex items-center gap-2">
+                            {SelectedTypeIcon && (
+                                <SelectedTypeIcon
+                                    size={16}
+                                    className="text-ink-dim shrink-0"
+                                    aria-hidden="true"
+                                />
                             )}
-                        </h3>
-                        {selectedEntry.focus !== undefined && (
-                            <VisibilityButton key={selectedEntry.key} node={selectedEntry.focus} />
+                            <h3
+                                className="min-w-0 flex-1 truncate font-medium flex gap-2"
+                                title={selectedEntry.name}
+                            >
+                                <div className="truncate">{selectedEntry.name}</div>
+                                {selectedEntry.index !== undefined && (
+                                    <div className="text-ink/70">#{selectedEntry.index}</div>
+                                )}
+                            </h3>
+                            {selectedEntry.focus !== undefined && (
+                                <VisibilityButton
+                                    key={selectedEntry.key}
+                                    node={selectedEntry.focus}
+                                />
+                            )}
+                        </div>
+                        {selectedEntry.uid !== undefined && (
+                            <p className="flex items-center gap-1.5">
+                                <Link
+                                    size={12}
+                                    className="text-ink-dim shrink-0"
+                                    aria-hidden="true"
+                                />
+                                <span className="text-ink-dim truncate font-mono text-xs">
+                                    {selectedEntry.uid}
+                                </span>
+                            </p>
                         )}
                     </div>
-                    {selectedEntry.uid !== undefined && (
-                        <p className="mt-1 flex items-center gap-1.5">
-                            <Link size={12} className="text-ink-dim shrink-0" aria-hidden="true" />
-                            <span className="text-ink-dim truncate font-mono text-xs">
-                                {selectedEntry.uid}
-                            </span>
-                        </p>
-                    )}
                     {selectedEntry.meta.boxes.length > 0 && (
-                        <div className="mt-3 flex flex-col gap-1">
+                        <div className="flex flex-col gap-1">
                             {selectedEntry.meta.boxes.map((box) => (
                                 <DetailBox
                                     key={box.key}
@@ -578,10 +585,10 @@ export function SceneTab() {
                     )}
                     {selectedEntry.meta.extras != null &&
                         Object.keys(selectedEntry.meta.extras).length > 0 && (
-                            <>
-                                <p className="mt-3 text-sm font-medium">Extras</p>
+                            <div className="flex flex-col gap-1">
+                                <p className="text-sm font-medium">Extras</p>
                                 <JsonTree data={selectedEntry.meta.extras} />
-                            </>
+                            </div>
                         )}
                 </div>
             )}

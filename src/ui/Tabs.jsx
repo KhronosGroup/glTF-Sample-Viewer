@@ -53,7 +53,7 @@ export function Tabs({ tabs, activeTab, onSelect }) {
             role="tablist"
         >
             {/* Leaves room for the menu toggle in the top-right corner. */}
-            <div className="pt-[8dvh]">
+            <div className="grow pt-[8dvh]">
                 {tabs.map((tab, index) => {
                     const expanded = tab.id === activeTab;
                     const Icon = tab.icon;
@@ -91,7 +91,7 @@ export function Tabs({ tabs, activeTab, onSelect }) {
                 href="https://github.com/KhronosGroup/glTF-Sample-Viewer"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-auto mb-4 flex shrink-0 justify-center pt-4 opacity-70 transition-opacity hover:opacity-100"
+                className="flex shrink-0 justify-center pt-4 pb-4 opacity-70 transition-opacity hover:opacity-100"
                 aria-label="View this project on GitHub"
             >
                 <img

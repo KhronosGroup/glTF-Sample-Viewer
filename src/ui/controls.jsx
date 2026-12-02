@@ -52,23 +52,19 @@ function popupPosition(anchor) {
 const FOCUS_RING =
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:outline";
 
-export function Field({
-    label,
-    className,
-    grouped = false,
-    toggle,
-    onToggleChange,
-    toggleDisabled = false,
-    children
-}) {
+/**
+ * A labelled group of controls. The label sits above, the controls stack below
+ * it. Spacing is owned here and by the containers, never by the controls, so
+ * nothing needs a margin or an override to line up.
+ */
+export function Field({ label, toggle, onToggleChange, toggleDisabled = false, children }) {
     return (
-        <div className={classNames("mt-6", className)}>
+        <div className="flex flex-col gap-2">
             {label !== undefined && (
-                <div className="mb-2 flex items-center justify-between gap-3">
+                <div className="flex items-center justify-between gap-3">
                     <label className="font-medium">{label}</label>
                     {toggle !== undefined && (
                         <Switch
-                            className="mt-0! w-auto!"
                             checked={toggle}
                             disabled={toggleDisabled}
                             onChange={onToggleChange}
@@ -80,8 +76,9 @@ export function Field({
             )}
             {/* A field with a toggle hides its body while the toggle is off, so the
                 caller does not have to repeat `{enabled && ...}` around its children. */}
-            {(toggle === undefined || toggle) &&
-                (grouped ? <div className="flex flex-col gap-1">{children}</div> : children)}
+            {(toggle === undefined || toggle) && (
+                <div className="flex flex-col gap-3">{children}</div>
+            )}
         </div>
     );
 }
@@ -96,7 +93,7 @@ export function SegmentedControl({ options, value, onChange, label, className, d
             role="group"
             aria-label={label}
             className={classNames(
-                "inline-flex items-center rounded-full border border-accent/60 p-0.5",
+                "inline-flex w-fit items-center rounded-full border border-accent/60 p-0.5",
                 disabled && "opacity-50",
                 className
             )}
@@ -128,7 +125,7 @@ export function Switch({ checked, onChange, className, disabled = false, childre
     return (
         <label
             className={classNames(
-                "group w-full mt-2 inline-flex items-center gap-3 select-none",
+                "group inline-flex items-center gap-3 select-none",
                 disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
                 className
             )}
@@ -180,11 +177,9 @@ export function Select({ value, onChange, className, children, ...rest }) {
             >
                 {children}
             </select>
-            <ChevronDown
-                size={16}
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 right-3 my-auto"
-            />
+            <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center">
+                <ChevronDown size={16} aria-hidden="true" />
+            </span>
         </div>
     );
 }
@@ -667,7 +662,7 @@ export function Button({ onClick, className, style, children, ...rest }) {
         <button
             type="button"
             className={classNames(
-                "bg-accent text-ink-dim hover:bg-accent-hover active:bg-accent-active inline-flex items-center justify-center gap-2 rounded-full px-4 py-1.5 transition-colors",
+                "bg-accent text-ink-dim hover:bg-accent-hover active:bg-accent-active inline-flex w-fit items-center justify-center gap-2 rounded-full px-4 py-1.5 transition-colors",
                 FOCUS_RING,
                 className
             )}
@@ -685,7 +680,7 @@ export function OutlineButton({ onClick, className, children, ...rest }) {
         <button
             type="button"
             className={classNames(
-                "border-accent text-ink-dim hover:bg-accent-dim inline-flex items-center justify-center gap-2 rounded-full border-[1.5px] bg-transparent px-4 py-1.5 transition-colors",
+                "border-accent text-ink-dim hover:bg-accent-dim inline-flex w-fit items-center justify-center gap-2 rounded-full border-[1.5px] bg-transparent px-4 py-1.5 transition-colors",
                 FOCUS_RING,
                 className
             )}
@@ -708,7 +703,7 @@ export function ToggleButton({ pressed, onToggle, className, children, ...rest }
             aria-pressed={pressed}
             onClick={() => onToggle(!pressed)}
             className={classNames(
-                "border-accent text-ink-dim inline-flex items-center justify-center gap-2 rounded-full border-[1.5px] px-4 py-1.5 transition-colors",
+                "border-accent text-ink-dim inline-flex w-fit items-center justify-center gap-2 rounded-full border-[1.5px] px-4 py-1.5 transition-colors",
                 pressed ? "bg-accent" : "hover:bg-accent-dim bg-transparent",
                 FOCUS_RING,
                 className
@@ -763,8 +758,8 @@ export function RevertButton({ onClick, label, className, disabled = false }) {
  */
 export function PlaybackControls({ active, onText, offText, onIcon, offIcon, onToggle, onReset }) {
     return (
-        <div className="mt-4 mb-6 flex items-center gap-3">
-            <Button className="w-28" onClick={() => onToggle(!active)}>
+        <div className="flex items-center gap-3">
+            <Button className="min-w-28" onClick={() => onToggle(!active)}>
                 {active ? onIcon : offIcon}
                 {active ? onText : offText}
             </Button>
@@ -819,27 +814,29 @@ export function Input({ className, ...rest }) {
 
 export function Title({ icon: Icon, children }) {
     return (
-        <h2 className="mb-8 flex items-center gap-2.5 text-3xl leading-tight font-bold">
+        <h2 className="flex items-center gap-2.5 text-3xl leading-tight font-bold">
             {Icon && <Icon size={26} strokeWidth={1.75} aria-hidden="true" />}
             <span>{children}</span>
         </h2>
     );
 }
 
-export function Subtitle({ children }) {
-    return <h3 className="mt-10 mb-3 text-xl font-semibold">{children}</h3>;
-}
-
-export function SectionLabel({ className, children }) {
-    return <p className={classNames("mt-8 mb-2 font-medium", className)}>{children}</p>;
+/** A titled block of fields, set further apart from what precedes it than fields are. */
+export function Section({ title, children }) {
+    return (
+        <section className="flex flex-col gap-6 pt-4">
+            <h3 className="text-xl font-semibold">{title}</h3>
+            {children}
+        </section>
+    );
 }
 
 /** Shared chrome for a tab panel: the heading (with the tab's icon) and the scroll padding. */
 export function Panel({ title, icon, children }) {
     return (
-        <div className="flex min-h-full flex-col px-5 pt-6 pb-12">
+        <div className="flex min-h-full flex-col gap-8 px-5 pt-6 pb-12">
             <Title icon={icon}>{title}</Title>
-            <div className="min-h-0 flex-1">{children}</div>
+            <div className="flex min-h-0 flex-1 flex-col gap-6">{children}</div>
         </div>
     );
 }

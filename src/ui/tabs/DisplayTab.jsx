@@ -45,7 +45,7 @@ export function DisplayTab() {
                 </Button>
             </Field>
 
-            <Field label="Lighting" grouped>
+            <Field label="Lighting">
                 <Switch
                     checked={punctualLights}
                     onChange={(checked) => {
@@ -110,7 +110,6 @@ export function DisplayTab() {
                 />
                 {renderEnv ? (
                     <Switch
-                        className="mt-4"
                         checked={blurEnv}
                         disabled={!ibl}
                         onChange={(checked) => {
@@ -120,7 +119,7 @@ export function DisplayTab() {
                         Blur
                     </Switch>
                 ) : (
-                    <div className="mt-4 flex items-center gap-3">
+                    <div className="flex items-center gap-3">
                         <label className="flex items-center gap-3">
                             <input
                                 className="border-ink-dim [&::-webkit-color-swatch]:border-ink-dim h-8 w-12 appearance-none rounded-md border p-0 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:border"
@@ -157,7 +156,7 @@ export function DisplayTab() {
                     />
                 </Field>
                 {environmentPrecisionLimited && (
-                    <p className="text-amber-400 mt-2 text-sm">
+                    <p className="text-amber-400 text-sm">
                         This HDR&apos;s range exceeds the device&apos;s texture precision;
                         highlights are approximate.
                     </p>
@@ -166,7 +165,7 @@ export function DisplayTab() {
 
             {renderEnv && (
                 <>
-                    <Field label="HDR" grouped>
+                    <Field label="HDR">
                         <Select
                             aria-label="Active Environment"
                             value={selectedEnvironment}
@@ -182,7 +181,7 @@ export function DisplayTab() {
                             ))}
                         </Select>
 
-                        <label className="bg-accent text-ink-dim hover:bg-accent-hover mt-2 inline-flex cursor-pointer items-center justify-center gap-2 self-start rounded-full px-4 py-1.5 transition-colors">
+                        <label className="bg-accent text-ink-dim hover:bg-accent-hover inline-flex cursor-pointer items-center justify-center gap-2 self-start rounded-full px-4 py-1.5 transition-colors">
                             <input
                                 className="sr-only"
                                 type="file"

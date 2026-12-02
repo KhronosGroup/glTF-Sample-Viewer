@@ -61,7 +61,7 @@ function CollapsibleNode({ name, value, inner }) {
 
     return (
         <div
-            className={`break-words rounded-md px-2 py-0.5 ${inner ? "bg-card-inner" : "bg-card"}`}
+            className={`flex flex-col gap-0.5 break-words rounded-md px-2 py-0.5 ${inner ? "bg-card-inner" : "bg-card"}`}
         >
             <button
                 type="button"
@@ -77,11 +77,7 @@ function CollapsibleNode({ name, value, inner }) {
                 />
             </button>
 
-            {open && (
-                <div className="mt-0.5">
-                    <JsonTree data={value} inner={!inner} />
-                </div>
-            )}
+            {open && <JsonTree data={value} inner={!inner} />}
         </div>
     );
 }

@@ -100,7 +100,7 @@ export function ModelsTab() {
 
                 {modelTags.length > 0 && (
                     <>
-                        <div className="mt-3 flex items-center gap-3">
+                        <div className="flex items-center gap-3">
                             <ToggleButton pressed={showTags} onToggle={setShowTags}>
                                 <Funnel size={16} aria-hidden="true" />
                                 Filter
@@ -114,7 +114,7 @@ export function ModelsTab() {
 
                         {showTags && (
                             <>
-                                <div className="flex mt-4 flex-wrap gap-2">
+                                <div className="flex flex-wrap gap-2">
                                     {modelTags.map((tag) => (
                                         <Chip
                                             key={tag}
@@ -126,7 +126,7 @@ export function ModelsTab() {
                                     ))}
                                 </div>
 
-                                <div className="mt-6 flex flex-wrap gap-2">
+                                <div className="flex flex-wrap gap-2">
                                     {modelFlavours.map((flavour) => (
                                         <Chip
                                             key={flavour}

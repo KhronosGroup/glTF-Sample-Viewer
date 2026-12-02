@@ -60,7 +60,7 @@ export function CustomEventInput({ name, type, value, onChange }) {
         return (
             <div className="flex items-center justify-between gap-3">
                 <label className="text-sm">{name}</label>
-                <Switch className="mt-0! w-auto!" checked={Boolean(value)} onChange={onChange} />
+                <Switch checked={Boolean(value)} onChange={onChange} />
             </div>
         );
     }
@@ -97,14 +97,14 @@ export function CustomEventInput({ name, type, value, onChange }) {
     }
 
     // Vectors and matrices: the label above, the cells on the next line.
-    const label = <label className="mb-2 block text-sm">{name}</label>;
+    const label = <label className="text-sm">{name}</label>;
     const setAt = (index, next) =>
         onChange(value.map((item, position) => (position === index ? next : item)));
 
     const vectorSize = VECTOR_SIZES[type];
     if (vectorSize !== undefined) {
         return (
-            <div>
+            <div className="flex flex-col gap-2">
                 {label}
                 <div className="flex gap-2">
                     {value.map((item, index) => (
@@ -123,7 +123,7 @@ export function CustomEventInput({ name, type, value, onChange }) {
     const matrixSize = MATRIX_SIZES[type];
     if (matrixSize !== undefined) {
         return (
-            <div>
+            <div className="flex flex-col gap-2">
                 {label}
                 <div
                     className="grid gap-1"

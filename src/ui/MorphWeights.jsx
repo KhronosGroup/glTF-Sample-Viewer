@@ -57,7 +57,7 @@ function MorphWeightRow({ node, target, targetIndex, disabled, signedRange }) {
                 {target.name}
             </span>
             <Slider
-                className="my-0! flex-1"
+                className="flex-1"
                 label={label}
                 value={target.value}
                 min={min}
@@ -76,14 +76,14 @@ export function MorphWeights({ disabled, signedRange, onSignedRangeChange }) {
     const nodes = useViewerStore((state) => state.published.morphWeights);
     const isLoading = useViewerStore((state) => state.ui.isLoading);
     return (
-        <div>
-            <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-3">
                 <span className="text-sm font-light">Slider range</span>
                 <RangeToggle signed={signedRange} onChange={onSignedRangeChange} />
             </div>
             {nodes.map((node) => (
-                <div key={node.nodeIndex} className="mt-3 first:mt-0">
-                    <h3 className="mb-1 truncate text-sm font-medium" title={node.title}>
+                <div key={node.nodeIndex} className="flex flex-col gap-1">
+                    <h3 className="truncate text-sm font-medium" title={node.title}>
                         {node.title}
                     </h3>
                     <div className="flex flex-col gap-2">

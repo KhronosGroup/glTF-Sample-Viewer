@@ -130,7 +130,7 @@ function ClippingControls({ clipping, onChange }) {
                     />
                 </div>
 
-                <div className="mt-1 grid grid-cols-[1ch_1fr_1fr] items-center gap-x-3 text-sm font-light">
+                <div className="grid grid-cols-[1ch_1fr_1fr] items-center gap-x-3 gap-y-4 text-sm font-light">
                     <span />
                     <span>Min</span>
                     <span>Max</span>
@@ -233,7 +233,7 @@ export function SettingsTab() {
                 </SelectWithReset>
             </Field>
 
-            <Field label="Rendering" grouped>
+            <Field label="Rendering">
                 {renderToggles(RENDERING_TOGGLES)}
                 <Switch
                     checked={extensions.floatingPointFramebuffer}
@@ -252,7 +252,7 @@ export function SettingsTab() {
                 </Switch>
             </Field>
 
-            <Field label="Inspection" grouped>
+            <Field label="Inspection">
                 {renderToggles(INSPECTION_TOGGLES)}
                 <Switch
                     checked={extensions.wireframe}
@@ -260,7 +260,7 @@ export function SettingsTab() {
                     onChange={toggle({ key: "wireframe" })}
                 >
                     Wireframe
-                    {!supportsWireframe && <UnsupportedBadge className="ml-1.5 text-xs" />}
+                    {!supportsWireframe && <UnsupportedBadge className="pl-1.5 text-xs" />}
                 </Switch>
                 <Switch
                     checked={debugShapes.boundingVolumes}
@@ -273,33 +273,25 @@ export function SettingsTab() {
             </Field>
 
             {hasMorphTargets && (
-                <div className="mt-6">
-                    <div className="mb-2 flex items-center justify-between gap-3">
-                        <span className="font-medium">Morph Overrides</span>
-                        <Switch
-                            className="mt-0! w-auto!"
-                            checked={extensions.morphOverrides}
-                            disabled={!extensions.morphing}
-                            onChange={(checked) => {
-                                updateExtensions({ morphOverrides: checked });
-                                if (!checked) {
-                                    updateSelection({ morphWeightOverrides: {} });
-                                }
-                            }}
-                        >
-                            <span className="sr-only">Morph Overrides</span>
-                        </Switch>
-                    </div>
-                    {extensions.morphOverrides && (
-                        <MorphWeights
-                            disabled={!extensions.morphing}
-                            signedRange={extensions.morphSignedRange}
-                            onSignedRangeChange={(value) =>
-                                updateExtensions({ morphSignedRange: value })
-                            }
-                        />
-                    )}
-                </div>
+                <Field
+                    label="Morph Overrides"
+                    toggle={extensions.morphOverrides}
+                    toggleDisabled={!extensions.morphing}
+                    onToggleChange={(checked) => {
+                        updateExtensions({ morphOverrides: checked });
+                        if (!checked) {
+                            updateSelection({ morphWeightOverrides: {} });
+                        }
+                    }}
+                >
+                    <MorphWeights
+                        disabled={!extensions.morphing}
+                        signedRange={extensions.morphSignedRange}
+                        onSignedRangeChange={(value) =>
+                            updateExtensions({ morphSignedRange: value })
+                        }
+                    />
+                </Field>
             )}
 
             <ClippingControls
@@ -307,13 +299,9 @@ export function SettingsTab() {
                 onChange={(partial) => updateConfigEntry("clipping", partial)}
             />
 
-            <Field label="Extensions" grouped>
-                {renderToggles(EXTENSION_TOGGLES)}
-            </Field>
+            <Field label="Extensions">{renderToggles(EXTENSION_TOGGLES)}</Field>
 
-            <Field label="Material Extensions" grouped>
-                {renderToggles(MATERIAL_EXTENSIONS)}
-            </Field>
+            <Field label="Material Extensions">{renderToggles(MATERIAL_EXTENSIONS)}</Field>
 
             <Field label="Statistics">
                 <StatList data={statistics} />

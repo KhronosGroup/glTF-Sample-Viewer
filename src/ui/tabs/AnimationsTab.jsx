@@ -51,7 +51,7 @@ export function AnimationsTab() {
             )}
 
             {hasAnimations && (
-                <Field label="Animations" grouped>
+                <Field label="Animations">
                     {animations.map((animation) => (
                         <Switch
                             key={animation.index}
@@ -66,37 +66,28 @@ export function AnimationsTab() {
             )}
 
             {canOverride && (
-                <div className="mt-6">
-                    <div className="mb-2 flex items-center justify-between gap-3">
-                        <span className="font-medium">Time Override</span>
-                        <Switch
-                            className="mt-0! w-auto!"
-                            checked={timeOverrideEnabled}
-                            onChange={(checked) => {
-                                updateSelection({ timeOverrideEnabled: checked });
-                                if (!checked) {
-                                    setTimeOverride(null);
-                                }
-                            }}
-                        >
-                            <span className="sr-only">Time Override</span>
-                        </Switch>
-                    </div>
-                    {timeOverrideEnabled && (
-                        <Slider
-                            className="my-0!"
-                            label="Time Override"
-                            value={animationTimeOverride}
-                            min={0}
-                            max={animationDuration}
-                            step={0.01}
-                            formatter={formatTime}
-                            onChange={setTimeOverride}
-                            showInput
-                            inputPlaceholder="-"
-                        />
-                    )}
-                </div>
+                <Field
+                    label="Time Override"
+                    toggle={timeOverrideEnabled}
+                    onToggleChange={(checked) => {
+                        updateSelection({ timeOverrideEnabled: checked });
+                        if (!checked) {
+                            setTimeOverride(null);
+                        }
+                    }}
+                >
+                    <Slider
+                        label="Time Override"
+                        value={animationTimeOverride}
+                        min={0}
+                        max={animationDuration}
+                        step={0.01}
+                        formatter={formatTime}
+                        onChange={setTimeOverride}
+                        showInput
+                        inputPlaceholder="-"
+                    />
+                </Field>
             )}
         </>
     );

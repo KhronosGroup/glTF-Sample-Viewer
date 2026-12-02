@@ -46,16 +46,16 @@ function Chip({ children, label }) {
 
 function ShortcutGroup({ icon: Icon, title, rows }) {
     return (
-        <div>
-            <div className="text-ink-dim mb-1.5 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide">
+        <div className="flex flex-col gap-1.5">
+            <div className="text-ink-dim flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide">
                 <Icon size={14} aria-hidden="true" />
                 {title}
             </div>
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
                 {rows.map((row, index) => (
                     <div key={index} className="flex flex-wrap items-center gap-1.5">
                         {row.chips}
-                        <span className="text-ink-dim ml-1">{row.action}</span>
+                        <span className="text-ink-dim pl-1">{row.action}</span>
                     </div>
                 ))}
             </div>
@@ -290,7 +290,6 @@ export function CameraTab() {
                 toggleDisabled={!userCameraActive}
             >
                 <Slider
-                    className="my-0!"
                     label="Aspect Ratio"
                     value={cameraAspectRatio}
                     min={0.5}
@@ -301,7 +300,7 @@ export function CameraTab() {
                     showInput
                     disabled={!userCameraActive}
                 />
-                <div className="mt-4 grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-4 gap-2">
                     {COMMON_ASPECT_RATIOS.map(({ label, value }) => {
                         const active = Math.abs(cameraAspectRatio - value) < 0.01;
                         return (
@@ -372,7 +371,7 @@ export function CameraTab() {
             </Field>
 
             <Field label="Shortcuts">
-                <div className="space-y-4 text-sm">
+                <div className="flex flex-col gap-4 text-sm">
                     <ShortcutGroup icon={Mouse} title="Mouse" rows={sections.mouse} />
                     <ShortcutGroup icon={Keyboard} title="Keyboard" rows={sections.keyboard} />
                 </div>

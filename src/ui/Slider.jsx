@@ -177,8 +177,9 @@ export function Slider({
     return (
         <div
             className={[
-                "mt-4 touch-none select-none",
-                ticks.length > 0 ? "mb-10" : "mb-4",
+                "touch-none select-none",
+                // The tick labels hang below the track, outside the row's height.
+                ticks.length > 0 && "pb-6",
                 disabled && "opacity-50",
                 className
             ]
@@ -188,69 +189,72 @@ export function Slider({
             onDragStart={(event) => event.preventDefault()}
         >
             <div className="flex items-center gap-3">
-                <div
-                    ref={trackRef}
-                    className={`bg-track relative mx-2 h-1.5 min-w-0 flex-1 rounded-full ${disabled ? "cursor-not-allowed" : dragging ? "cursor-grabbing" : "cursor-grab"}`}
-                    onPointerDown={(event) => {
-                        if (disabled) {
-                            return;
-                        }
-                        event.preventDefault();
-                        dragOrigin.current = {
-                            clientX: event.clientX,
-                            value: valueFromClientX(event.clientX)
-                        };
-                        lastValue.current = dragOrigin.current.value;
-                        lastShift.current = event.shiftKey;
-                        onChange(dragOrigin.current.value);
-                        setSliderDragging(true);
-                        setDragging(true);
-                    }}
-                >
-                    {!indeterminate && (
-                        <div
-                            className="bg-accent absolute h-full rounded-full"
-                            style={{ width: percent(ratio) }}
-                        />
-                    )}
-
-                    {ticks.map((tick) => (
-                        <span
-                            key={tick.value}
-                            className="absolute top-3 -translate-x-1/2 text-xs whitespace-nowrap"
-                            style={{ left: percent(ratioOf(tick.value, min, max)) }}
-                        >
-                            {tick.label}
-                        </span>
-                    ))}
-
+                {/* Leaves room for the thumb to overhang the track's ends. */}
+                <div className="min-w-0 flex-1 px-2">
                     <div
-                        className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
-                        style={{ left: percent(ratio) }}
+                        ref={trackRef}
+                        className={`bg-track relative h-1.5 rounded-full ${disabled ? "cursor-not-allowed" : dragging ? "cursor-grabbing" : "cursor-grab"}`}
+                        onPointerDown={(event) => {
+                            if (disabled) {
+                                return;
+                            }
+                            event.preventDefault();
+                            dragOrigin.current = {
+                                clientX: event.clientX,
+                                value: valueFromClientX(event.clientX)
+                            };
+                            lastValue.current = dragOrigin.current.value;
+                            lastShift.current = event.shiftKey;
+                            onChange(dragOrigin.current.value);
+                            setSliderDragging(true);
+                            setDragging(true);
+                        }}
                     >
-                        {dragging && !indeterminate && (
-                            <div className="bg-accent text-ink-dim absolute bottom-6 left-1/2 -translate-x-1/2 rounded px-2 py-0.5 text-xs whitespace-nowrap select-none">
-                                {formatter(value)}
-                            </div>
+                        {!indeterminate && (
+                            <div
+                                className="bg-accent absolute h-full rounded-full"
+                                style={{ width: percent(ratio) }}
+                            />
                         )}
+
+                        {ticks.map((tick) => (
+                            <span
+                                key={tick.value}
+                                className="absolute top-3 -translate-x-1/2 text-xs whitespace-nowrap"
+                                style={{ left: percent(ratioOf(tick.value, min, max)) }}
+                            >
+                                {tick.label}
+                            </span>
+                        ))}
+
                         <div
-                            className={[
-                                "border-surface h-4 w-4 rounded-full border-2 bg-white",
-                                indeterminate && "opacity-0"
-                            ]
-                                .filter(Boolean)
-                                .join(" ")}
-                            tabIndex={disabled ? -1 : 0}
-                            role="slider"
-                            aria-disabled={disabled}
-                            aria-valuemin={min}
-                            aria-valuemax={max}
-                            aria-valuenow={indeterminate ? undefined : value}
-                            aria-orientation="horizontal"
-                            aria-label={label}
-                            aria-valuetext={indeterminate ? "Not set" : formatter(value)}
-                            onKeyDown={onKeyDown}
-                        />
+                            className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
+                            style={{ left: percent(ratio) }}
+                        >
+                            {dragging && !indeterminate && (
+                                <div className="bg-accent text-ink-dim absolute bottom-6 left-1/2 -translate-x-1/2 rounded px-2 py-0.5 text-xs whitespace-nowrap select-none">
+                                    {formatter(value)}
+                                </div>
+                            )}
+                            <div
+                                className={[
+                                    "border-surface h-4 w-4 rounded-full border-2 bg-white",
+                                    indeterminate && "opacity-0"
+                                ]
+                                    .filter(Boolean)
+                                    .join(" ")}
+                                tabIndex={disabled ? -1 : 0}
+                                role="slider"
+                                aria-disabled={disabled}
+                                aria-valuemin={min}
+                                aria-valuemax={max}
+                                aria-valuenow={indeterminate ? undefined : value}
+                                aria-orientation="horizontal"
+                                aria-label={label}
+                                aria-valuetext={indeterminate ? "Not set" : formatter(value)}
+                                onKeyDown={onKeyDown}
+                            />
+                        </div>
                     </div>
                 </div>
 
