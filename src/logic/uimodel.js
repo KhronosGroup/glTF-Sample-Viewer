@@ -660,7 +660,8 @@ function nodeMeta(document, node) {
             if (material !== undefined) {
                 const info = materialInfo(document, material);
                 boxes.push({
-                    key: `material:${info.name}`,
+                    // By index: names are optional and need not be unique.
+                    key: `material:${primitive.material}`,
                     type: "Material",
                     name: info.name,
                     index: primitive.material,
