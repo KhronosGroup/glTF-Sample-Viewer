@@ -4,7 +4,7 @@ import {
     Box,
     Braces,
     Camera,
-    CirclePlay,
+    Clapperboard,
     DiagramFlowHorizontal,
     Image,
     ListTree,
@@ -53,7 +53,7 @@ const TABS = [
     {
         id: "animations",
         label: "Animations",
-        icon: CirclePlay,
+        icon: Clapperboard,
         Component: AnimationsTab,
         visible: (flags) => flags.hasAnimations
     },
