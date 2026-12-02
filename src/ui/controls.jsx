@@ -125,7 +125,7 @@ export function Switch({ checked, onChange, className, disabled = false, childre
     return (
         <label
             className={classNames(
-                "group inline-flex items-center gap-3 select-none",
+                "group/switch inline-flex items-center gap-3 select-none",
                 disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
                 className
             )}
@@ -134,12 +134,15 @@ export function Switch({ checked, onChange, className, disabled = false, childre
             <input
                 type="checkbox"
                 role="switch"
-                className="peer sr-only"
+                className="sr-only"
                 checked={checked}
                 disabled={disabled}
                 onChange={(event) => onChange(event.target.checked)}
             />
-            <span className="bg-track peer-checked:bg-accent peer-disabled:opacity-50 h-6 w-11 shrink-0 rounded-full p-0.5 transition-colors ease-out after:block after:h-5 after:w-5 after:rounded-full after:bg-white motion-safe:after:transition-transform after:ease-out peer-checked:after:translate-x-5" />
+            {/* The track and knob follow the hidden input through the label. */}
+            <span className="bg-track group-has-checked/switch:bg-accent group-has-disabled/switch:opacity-50 h-6 w-11 shrink-0 rounded-full p-0.5 transition-colors ease-out">
+                <span className="block size-5 rounded-full bg-white ease-out motion-safe:transition-transform group-has-checked/switch:translate-x-5" />
+            </span>
             {children !== undefined && (
                 <span className="min-w-0 text-base font-light break-words">{children}</span>
             )}
