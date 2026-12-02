@@ -483,8 +483,30 @@ function meshBox(document, mesh) {
     return { key: "mesh", type: "Mesh", name: mesh.name, index: mesh.gltfObjectIndex, values };
 }
 
-// The node's local transform, shown only when it differs from the identity.
-function transformBox(node) {
+const TRS_PATHS = ["translation", "rotation", "scale"];
+
+// Whether the node's transform changes at runtime: an animation targets it,
+// directly or through KHR_animation_pointer, or physics simulates it.
+function hasMovingTransform(document, node) {
+    if (node.extensions?.KHR_physics_rigid_bodies?.motion !== undefined) {
+        return true;
+    }
+    const nodeIndex = node.gltfObjectIndex;
+    const pointerPrefix = `/nodes/${nodeIndex}/`;
+    return (document.animations ?? []).some((animation) =>
+        (animation.channels ?? []).some(({ target }) => {
+            if (target?.node === nodeIndex && TRS_PATHS.includes(target.path)) {
+                return true;
+            }
+            const pointer = target?.extensions?.KHR_animation_pointer?.pointer;
+            return typeof pointer === "string" && pointer.startsWith(pointerPrefix);
+        })
+    );
+}
+
+// The node's local transform. A static identity transform is left out; a moving
+// one is always shown, so the box doesn't come and go as it passes the identity.
+function transformBox(document, node) {
     const translation = toArray(node.translation);
     const rotation = toArray(node.rotation);
     const scale = toArray(node.scale);
@@ -493,7 +515,7 @@ function transformBox(node) {
         (rotation === undefined ||
             (rotation[0] === 0 && rotation[1] === 0 && rotation[2] === 0 && rotation[3] === 1)) &&
         (scale === undefined || scale.every((value) => value === 1));
-    if (isIdentity) {
+    if (isIdentity && !hasMovingTransform(document, node)) {
         return undefined;
     }
     const values = { generic: {} };
@@ -632,7 +654,7 @@ function nodeMeta(document, node) {
     let type = "Node";
     const boxes = [];
 
-    const transform = transformBox(node);
+    const transform = transformBox(document, node);
     if (transform !== undefined) {
         boxes.push(transform);
     }
@@ -712,6 +734,16 @@ function nodeMeta(document, node) {
     boxes.push(...physicsBoxes(document, node.extensions?.KHR_physics_rigid_bodies));
 
     return { type, boxes, extras: node.extras };
+}
+
+/**
+ * A node's details as they are now. The tree's entries carry their details from
+ * when the tree was built; this re-reads them, so values that animations,
+ * interactivity or physics change at runtime are current.
+ * @param {Object} node
+ */
+export function liveNodeMeta(node) {
+    return nodeMeta(node.ownerDocument, node);
 }
 
 /**

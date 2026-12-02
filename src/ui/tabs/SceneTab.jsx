@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
     Bone,
     Box,
@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { commands } from "../../logic/commands.js";
 import { canonicalExtensionName, canonicalPropName } from "../../logic/material_naming.js";
+import { liveNodeMeta } from "../../logic/uimodel.js";
 import { setViewerState, updateSceneTree, useViewerStore } from "../store.js";
 import { Field, SegmentedControl } from "../controls.jsx";
 import { JsonTree } from "../JsonTree.jsx";
@@ -52,6 +53,46 @@ const BOX_ICONS = {
     Animations: CirclePlay,
     Instancing: Copy
 };
+
+// How often the selected node's details are re-read, in milliseconds.
+const LIVE_DETAILS_INTERVAL = 100;
+
+// Serializes detail boxes for change detection. Node references hold the live
+// node, which is skipped: its label identifies it.
+function boxesSignature(boxes) {
+    return JSON.stringify(boxes, function (key, value) {
+        return key === "node" && this?.kind === "node" ? undefined : value;
+    });
+}
+
+/**
+ * The selected entry's details, kept current while the tab is open. The tree's
+ * entries carry their details from load time, so a node entry's are re-read on
+ * an interval and replaced whenever a value changed, e.g. through an animation.
+ * Asset entries describe files and keep theirs.
+ */
+function useLiveMeta(entry, isNode) {
+    const [live, setLive] = useState(undefined);
+    const node = isNode ? entry?.focus : undefined;
+
+    useEffect(() => {
+        if (node === undefined) {
+            return undefined;
+        }
+        let signature = boxesSignature(entry.meta.boxes);
+        const timer = setInterval(() => {
+            const meta = liveNodeMeta(node);
+            const next = boxesSignature(meta.boxes);
+            if (next !== signature) {
+                signature = next;
+                setLive({ entry, meta });
+            }
+        }, LIVE_DETAILS_INTERVAL);
+        return () => clearInterval(timer);
+    }, [entry, node]);
+
+    return live !== undefined && live.entry === entry ? live.meta : entry?.meta;
+}
 
 // Finds the entry whose `focus` is the given node, returning it plus the keys of
 // its ancestors (so they can be expanded to reveal it).
@@ -447,6 +488,8 @@ export function SceneTab() {
         });
     };
 
+    const selectedMeta = useLiveMeta(selectedEntry, mode === "nodes");
+
     const SelectedTypeIcon =
         selectedEntry === undefined ? null : (TYPE_ICONS[selectedEntry.meta.type] ?? Folder);
 
@@ -568,9 +611,9 @@ export function SceneTab() {
                             </p>
                         )}
                     </div>
-                    {selectedEntry.meta.boxes.length > 0 && (
+                    {selectedMeta.boxes.length > 0 && (
                         <div className="flex flex-col gap-1">
-                            {selectedEntry.meta.boxes.map((box) => (
+                            {selectedMeta.boxes.map((box) => (
                                 <DetailBox
                                     key={box.key}
                                     box={box}
