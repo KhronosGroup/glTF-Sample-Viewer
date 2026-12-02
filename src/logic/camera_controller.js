@@ -557,8 +557,8 @@ export function createCameraController(state) {
         if (!isEnabled()) return;
         const view = AXIS_VIEWS[axis];
         if (!view) return;
-        // Roll (arcball mode only) is kept as is.
-        startAnimation({ orient: true, yaw: view.yaw, pitch: view.pitch });
+        // Axis views are always level, so any arcball roll is undone too.
+        startAnimation({ orient: true, yaw: view.yaw, pitch: view.pitch, roll: 0 });
     };
 
     // Adopt the renderer's orbit point and reapply the roll and the active
