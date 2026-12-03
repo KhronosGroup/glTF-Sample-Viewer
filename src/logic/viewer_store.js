@@ -270,6 +270,8 @@ import { deriveExtensions, deriveLighting } from "./config_derivations.js";
  * @property {boolean} showDropDownOverlay
  * @property {string|null|undefined} activeTab The open menu tab; null when the
  *     panel is collapsed, undefined for the first tab.
+ * @property {boolean|undefined} menuVisible Whether the menu is shown; undefined
+ *     until toggled, leaving the layout's default.
  */
 
 /**
@@ -446,7 +448,8 @@ const initialState = {
     ui: {
         isLoading: false,
         showDropDownOverlay: false,
-        activeTab: undefined
+        activeTab: undefined,
+        menuVisible: undefined
     },
 
     sceneTree: {

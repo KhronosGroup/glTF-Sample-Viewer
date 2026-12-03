@@ -700,6 +700,28 @@ export function createCameraController(state) {
         // Move the camera with the followed node. Called once the frame's node
         // transforms are final and before drawing, so the camera doesn't trail.
         trackFollowed,
+        // The user camera's pose: orbit point, distance and angles.
+        getPose: () => ({
+            target: [...target],
+            distance: camera.distance,
+            yaw: camera.rotAroundY,
+            pitch: camera.rotAroundX,
+            roll
+        }),
+        // Jump to a pose from getPose, e.g. one saved before a reload.
+        setPose: (pose) => {
+            if (!isEnabled()) return;
+            animation = null;
+            setFollowed(null);
+            target = [...pose.target];
+            camera.distance = pose.distance;
+            camera.rotAroundY = pose.yaw;
+            camera.rotAroundX = pose.pitch;
+            roll = mode === "arcball" ? pose.roll : 0;
+            writeCamera();
+            syncOrthoFromDistance();
+            syncFarPlane(projection);
+        },
         setProjection: (type) => {
             if (!PROJECTIONS.includes(type) || type === projection) return;
             if (type === "orthographic") {

@@ -18,6 +18,7 @@ import {
     viewerStore
 } from "./logic/viewer_store.js";
 import { setCommand } from "./logic/commands.js";
+import { registerCamera } from "./logic/ui_state_persistence.js";
 import { notify } from "./logic/notifications.js";
 import { attachDropZone } from "./logic/canvas_input.js";
 
@@ -992,6 +993,7 @@ export const initViewer = async (canvas) => {
     });
 
     // Handlers are registered, so the initial model and environment can go out.
+    registerCamera(cameraController);
     uiModel.start();
 
     // Route drops to the now-ready model layer, then replay any that arrived

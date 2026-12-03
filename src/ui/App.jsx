@@ -1,20 +1,13 @@
 import { useEffect, useState } from "react";
+import { isMobile } from "../logic/layout.js";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { notify } from "../logic/notifications.js";
-import { useViewerStore, subscribeToViewerState } from "./store.js";
+import { updateUi, useViewerStore, subscribeToViewerState } from "./store.js";
 import { IconButton } from "./controls.jsx";
 import { Toasts } from "./Toasts.jsx";
 import { Overlay } from "./Overlay.jsx";
 import { Menu } from "./Menu.jsx";
 import { Viewer } from "./Viewer.jsx";
-
-// The width at which Menu stops covering the viewer and becomes a column
-// beside it, so "not this" is what the menu-hiding behaviour means by mobile.
-const DESKTOP_QUERY = "(min-width: 40rem)";
-
-function isMobile() {
-    return !window.matchMedia(DESKTOP_QUERY).matches;
-}
 
 function readInitialLayout() {
     const noUi = new URLSearchParams(window.location.search).get("noUI") !== null;
@@ -24,7 +17,9 @@ function readInitialLayout() {
 
 export function App() {
     const [layout] = useState(readInitialLayout);
-    const [menuVisible, setMenuVisible] = useState(layout.menuVisible);
+    // Kept in the store so it survives a reload (see ui_state_persistence.js).
+    const menuVisible = useViewerStore((state) => state.ui.menuVisible) ?? layout.menuVisible;
+    const setMenuVisible = (visible) => updateUi({ menuVisible: visible });
 
     const isLoading = useViewerStore((state) => state.ui.isLoading);
     const showDropDownOverlay = useViewerStore((state) => state.ui.showDropDownOverlay);
@@ -65,7 +60,7 @@ export function App() {
             {!layout.noUi && (
                 <IconButton
                     label={menuVisible ? "Hide the controls" : "Show the controls"}
-                    onClick={() => setMenuVisible((visible) => !visible)}
+                    onClick={() => setMenuVisible(!menuVisible)}
                     className="bg-rail/80 hover:bg-rail fixed top-4 right-4 z-40 p-2 backdrop-blur-sm"
                 >
                     {menuVisible ? (
