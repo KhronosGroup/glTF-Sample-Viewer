@@ -225,8 +225,75 @@ function ColorSwatch({ color }) {
     );
 }
 
-function formatVector(value, decimals) {
-    return `[${value.map((item) => Number(item.toFixed(decimals))).join(", ")}]`;
+// Two decimals, without a "-0.00" for values that round to zero.
+function formatComponent(value) {
+    const fixed = value.toFixed(2);
+    return Number(fixed) === 0 ? "0.00" : fixed;
+}
+
+const AXES = ["x", "y", "z", "w"];
+
+// Euler angles in degrees for a unit quaternion [x, y, z, w], applied in XYZ
+// order (the convention three.js uses by default). glTF itself only stores the
+// quaternion; this is a reading aid.
+function quaternionToEulerDegrees(quaternion) {
+    const length = Math.hypot(...quaternion) || 1;
+    const [x, y, z, w] = quaternion.map((item) => item / length);
+    const m11 = 1 - 2 * (y * y + z * z);
+    const m12 = 2 * (x * y - z * w);
+    const m13 = 2 * (x * z + y * w);
+    const m22 = 1 - 2 * (x * x + z * z);
+    const m23 = 2 * (y * z - x * w);
+    const m32 = 2 * (y * z + x * w);
+    const m33 = 1 - 2 * (x * x + y * y);
+    const pitch = Math.asin(Math.max(-1, Math.min(1, m13)));
+    const [roll, yaw] =
+        Math.abs(m13) < 0.9999999
+            ? [Math.atan2(-m23, m33), Math.atan2(-m12, m11)]
+            : [Math.atan2(m32, m22), 0];
+    return [roll, pitch, yaw].map((angle) => (angle * 180) / Math.PI);
+}
+
+// One line of vector components, each in its own right-aligned cell so that
+// components line up across rows. Vectors of two to four components get faint
+// axis labels. `cells` pads the line to that many cells, so a shorter line
+// lines up with a longer one above it.
+function VectorLine({ components, suffix = "", cells = components.length, title }) {
+    const labelled = components.length >= 2 && components.length <= 4;
+    return (
+        <span className="flex flex-wrap justify-end gap-x-1.5" title={title}>
+            {components.map((item, index) => (
+                <span key={index} className="inline-flex min-w-11 justify-end gap-1">
+                    {labelled && <span className="text-ink/40">{AXES[index]}</span>}
+                    <span>
+                        {formatComponent(item)}
+                        {suffix}
+                    </span>
+                </span>
+            ))}
+            {Array.from({ length: cells - components.length }, (_, index) => (
+                <span key={`pad${index}`} className="min-w-11" aria-hidden="true" />
+            ))}
+        </span>
+    );
+}
+
+// A vector value; a rotation quaternion also gets its Euler angles below it.
+function VectorValue({ name, value }) {
+    const isRotation = value.length === 4 && name.toLowerCase().includes("rotation");
+    return (
+        <span className="text-ink/70 flex flex-col items-end text-xs tabular-nums">
+            <VectorLine components={value} title={formatVectorFull(value)} />
+            {isRotation && (
+                <VectorLine
+                    components={quaternionToEulerDegrees(value)}
+                    suffix="°"
+                    cells={4}
+                    title="Euler angles in degrees, XYZ order"
+                />
+            )}
+        </span>
+    );
 }
 
 function formatScalar(value) {
@@ -300,18 +367,16 @@ function renderValue(name, value) {
         return <ColorSwatch color={value} />;
     }
 
+    if (isVector && value.length > 0) {
+        return <VectorValue name={name} value={value} />;
+    }
+
     return (
         <span
-            className="text-ink/70 text-xs text-end whitespace-pre-line"
-            title={
-                isVector
-                    ? formatVectorFull(value)
-                    : typeof value === "number"
-                      ? String(value)
-                      : undefined
-            }
+            className="text-ink/70 text-xs text-end whitespace-pre-line tabular-nums"
+            title={typeof value === "number" ? String(value) : undefined}
         >
-            {isVector ? formatVector(value, 2) : formatScalar(value)}
+            {formatScalar(value)}
         </span>
     );
 }
