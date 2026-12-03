@@ -108,7 +108,10 @@ export function Tabs({ tabs, activeTab, onSelect }) {
 export function useTabState(tabIds) {
     // null collapses the panel and leaves only the rail. Kept in the store so it
     // survives a reload (see ui_state_persistence.js).
-    const selectedTab = useViewerStore((state) => state.ui.activeTab) ?? tabIds[0];
+    // Undefined (nothing chosen yet) means the first tab; `??` would also turn a
+    // closed panel's null into it.
+    const storedTab = useViewerStore((state) => state.ui.activeTab);
+    const selectedTab = storedTab === undefined ? tabIds[0] : storedTab;
 
     // Physics and Interactivity tabs come and go with the asset, so a selection that
     // disappeared is resolved during render rather than in an effect.
