@@ -123,7 +123,7 @@ const nodeWorldCentroid = (node) => {
     const owner = node?.ownerDocument;
     const mesh = node?.mesh !== undefined ? owner?.meshes?.[node.mesh] : undefined;
     if (!mesh) return undefined;
-    const worldTransform = node.getRenderedWorldTransform();
+    const worldTransform = node.worldTransform;
     if (!worldTransform) return undefined;
 
     const sum = [0, 0, 0];
@@ -141,7 +141,7 @@ const nodeWorldCentroid = (node) => {
 
 // The world-space translation of a node, used to focus nodes that have no mesh.
 const nodeWorldPosition = (node) => {
-    const transform = node?.getRenderedWorldTransform();
+    const transform = node?.worldTransform;
     return transform ? [transform[12], transform[13], transform[14]] : undefined;
 };
 
@@ -789,7 +789,7 @@ export const initViewer = async (canvas) => {
 
     subscriptions.push(
         setCommand("physicsResetChanged", () => {
-            state.physicsController.resetScene(state.gltf);
+            state.physicsController.resetScene();
             state.gltf.resetAnimatedProperties(state.sceneIndex);
             state.physicsController.loadScene(state, state.sceneIndex);
             redraw = true;
