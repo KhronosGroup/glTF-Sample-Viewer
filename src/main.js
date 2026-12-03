@@ -283,8 +283,11 @@ export const initViewer = async (canvas) => {
         redraw = true;
     };
 
-    // Hover picking is enabled so a select-listener node shows a pointer cursor.
-    state.enableHover = true;
+    // Hover picking shows a pointer cursor over select-listener nodes. It costs a
+    // render and a GPU read-back per mouse move, so the onHover handler only turns
+    // it on while the asset has such nodes. (The renderer turns it on by itself for
+    // interactivity hover events.)
+    state.enableHover = false;
     state.hoverCallback = (result) => {
         canvas.style.cursor = state.graphController.hasSelectListener(result.node) ? "pointer" : "";
     };
@@ -980,6 +983,7 @@ export const initViewer = async (canvas) => {
     });
 
     uiModel.onHover((selection) => {
+        state.enableHover = state.graphController.hasSelectListeners();
         if (selection.x === undefined || selection.y === undefined) {
             state.hoverPositions[0].x = undefined;
             state.hoverPositions[0].y = undefined;
@@ -989,7 +993,10 @@ export const initViewer = async (canvas) => {
             state.hoverPositions[0].x = Math.floor(selection.x * devicePixelRatio);
             state.hoverPositions[0].y = Math.floor(selection.y * devicePixelRatio);
         }
-        redraw = true;
+        // Only redraw when something picks the hovered node.
+        if (state.enableHover || state.graphController.needsHover()) {
+            redraw = true;
+        }
     });
 
     // Handlers are registered, so the initial model and environment can go out.
