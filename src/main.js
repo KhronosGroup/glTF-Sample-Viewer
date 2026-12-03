@@ -377,7 +377,7 @@ export const initViewer = async (canvas) => {
             }
             const scene = state.gltf.scenes[state.sceneIndex];
             scene.applyTransformHierarchy(state.gltf);
-            if (!state.userCamera.enforceAspectRatio) {
+            if (!state.userCamera.enforceAspectRatio && canvas.width > 0 && canvas.height > 0) {
                 state.userCamera.perspective.aspectRatio = canvas.width / canvas.height;
             }
             state.userCamera.resetView(state.gltf, state.sceneIndex);
@@ -1044,6 +1044,13 @@ export const initViewer = async (canvas) => {
         // set the size of the drawingBuffer based on the size it's displayed.
         canvas.width = Math.floor(canvas.clientWidth * devicePixelRatio);
         canvas.height = Math.floor(canvas.clientHeight * devicePixelRatio);
+        // A collapsed viewport has no aspect ratio; fitting the camera to it would
+        // give it an infinite distance. Wait until it has a size again, and keep
+        // the last real size so getting it back is compared against that.
+        if (canvas.width === 0 || canvas.height === 0) {
+            animationFrame = window.requestAnimationFrame(update);
+            return;
+        }
         redraw |= !state.animationTimer.paused && state.animationIndices.length > 0;
         // Animations declared by instantiated external assets have no entry in the
         // animation UI, so `animationIndices` cannot see them. The loader flags the
