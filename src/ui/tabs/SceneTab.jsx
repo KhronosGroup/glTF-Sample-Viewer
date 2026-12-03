@@ -302,7 +302,7 @@ function renderValue(name, value) {
 
     return (
         <span
-            className="text-ink/70 font-mono text-xs text-end"
+            className="text-ink/70 font-mono text-xs text-end whitespace-pre-line"
             title={
                 isVector
                     ? formatVectorFull(value)

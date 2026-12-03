@@ -189,6 +189,10 @@ function previewFor(document, textureInfo) {
     };
 }
 
+// Keys toPlain leaves out: renderer bookkeeping, and the physics engine's cached
+// convex hull of a convex mesh shape (summarized by shapeBox).
+const NON_GLTF_KEYS = new Set(["animatedPropertyObjects", "gltfObjectIndex", "convexHull"]);
+
 // Serializes a GltfObject to plain JSON, skipping texture infos (shown as a
 // preview instead) and internal bookkeeping.
 function toPlain(value) {
@@ -210,7 +214,7 @@ function toPlain(value) {
     }
     const result = {};
     for (const key of Object.keys(value)) {
-        if (key === "animatedPropertyObjects" || key === "gltfObjectIndex") {
+        if (NON_GLTF_KEYS.has(key)) {
             continue;
         }
         const item = toPlain(value[key]);
@@ -333,6 +337,14 @@ function shapeBox(document, shapeIndex) {
         return undefined;
     }
     const parameters = toPlain(shape.parameters()) ?? {};
+    // A convex mesh carries the hull the physics engine cooked from its mesh (a
+    // runtime cache, not glTF data, so toPlain skips it); show its size instead.
+    const convexHull = shape.parameters().convexHull;
+    if (convexHull !== undefined) {
+        parameters.convexHull =
+            `${convexHull.positions.length / 3} vertices,\n` +
+            `${convexHull.triIndices.length / 3} triangles`;
+    }
     if (typeof parameters.mesh === "number") {
         parameters.mesh = document.meshes?.[parameters.mesh]?.name ?? parameters.mesh;
     }
