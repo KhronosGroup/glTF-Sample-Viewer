@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
+import { updateUi, useViewerStore } from "./store.js";
 
 /**
  * Vertical tab rail down the right-hand edge of the menu.
@@ -105,15 +106,16 @@ export function Tabs({ tabs, activeTab, onSelect }) {
 }
 
 export function useTabState(tabIds) {
-    // null collapses the panel and leaves only the rail.
-    const [selectedTab, setSelectedTab] = useState(tabIds[0]);
+    // null collapses the panel and leaves only the rail. Kept in the store so it
+    // survives a reload (see ui_state_persistence.js).
+    const selectedTab = useViewerStore((state) => state.ui.activeTab) ?? tabIds[0];
 
     // Physics and Interactivity tabs come and go with the asset, so a selection that
     // disappeared is resolved during render rather than in an effect.
     const activeTab =
         selectedTab !== null && !tabIds.includes(selectedTab) ? tabIds[0] : selectedTab;
 
-    const select = (id) => setSelectedTab(id === activeTab ? null : id);
+    const select = (id) => updateUi({ activeTab: id === activeTab ? null : id });
 
     return { activeTab, select };
 }

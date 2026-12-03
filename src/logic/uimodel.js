@@ -9,6 +9,7 @@ import {
     viewerStore
 } from "./viewer_store.js";
 import { setCommand } from "./commands.js";
+import { applyRestoredAssetState, restoreUiState } from "./ui_state_persistence.js";
 import { attachCanvasInput, partitionDroppedFiles } from "./canvas_input.js";
 import { canonicalPropName } from "./material_naming.js";
 import {
@@ -978,6 +979,8 @@ class UIModel {
 
     /** Emits the initial model and environment, replacing RxJS `startWith`. */
     async start() {
+        await restoreUiState();
+
         // Restore a dropped environment, else the initial sample environment.
         const persistedEnvironment = await loadDroppedEnvironment().catch(() => undefined);
         if (persistedEnvironment !== undefined) {
@@ -1378,6 +1381,8 @@ class UIModel {
             expandedKeys: nodeTree.map((entry) => entry.key),
             collapsedBoxes: ["transform"]
         });
+        // After a reload, bring back the tree state and camera focus saved for this asset.
+        applyRestoredAssetState();
 
         if (selectedDebugChannel !== getViewerState().config.debugChannel) {
             updateConfig({ debugChannel: selectedDebugChannel });

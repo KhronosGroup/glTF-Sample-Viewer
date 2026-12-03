@@ -1,46 +1,10 @@
 // Persists the last dropped asset and environment across page reloads so a test
-// glTF (and its HDR) does not have to be dropped again. IndexedDB is used rather
-// than localStorage because glTF files easily exceed the ~5 MB quota localStorage
-// imposes.
+// glTF (and its HDR) does not have to be dropped again.
 
-const DB_NAME = "gltf-sample-viewer";
-const STORE_NAME = "dropped-assets";
+import { getPersisted as get, putPersisted as put } from "./persistent_store.js";
+
 const ASSET_KEY = "dropped-asset";
 const ENVIRONMENT_KEY = "dropped-environment";
-
-function openDb() {
-    return new Promise((resolve, reject) => {
-        const request = indexedDB.open(DB_NAME, 1);
-        request.onupgradeneeded = () => {
-            request.result.createObjectStore(STORE_NAME);
-        };
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-    });
-}
-
-async function put(key, value) {
-    const db = await openDb();
-    await new Promise((resolve, reject) => {
-        const transaction = db.transaction(STORE_NAME, "readwrite");
-        transaction.objectStore(STORE_NAME).put(value, key);
-        transaction.oncomplete = resolve;
-        transaction.onerror = () => reject(transaction.error);
-    });
-    db.close();
-}
-
-async function get(key) {
-    const db = await openDb();
-    const value = await new Promise((resolve, reject) => {
-        const transaction = db.transaction(STORE_NAME, "readonly");
-        const request = transaction.objectStore(STORE_NAME).get(key);
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-    });
-    db.close();
-    return value;
-}
 
 /**
  * Stores a dropped asset so a reload can restore it. `mainFile` and each entry of

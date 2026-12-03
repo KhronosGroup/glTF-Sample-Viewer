@@ -250,7 +250,7 @@ export const initViewer = async (canvas) => {
 
     // The camera keeps following a focused node as it moves.
     const followNode = (node) =>
-        cameraController.follow(() => nodeWorldCentroid(node) ?? nodeWorldPosition(node));
+        cameraController.follow(node, () => nodeWorldCentroid(node) ?? nodeWorldPosition(node));
     // Nodes move during rendering (animation, interactivity, physics); the
     // renderer calls this once they have, right before drawing the frame.
     state.beforeDrawCallback = () => cameraController.trackFollowed();

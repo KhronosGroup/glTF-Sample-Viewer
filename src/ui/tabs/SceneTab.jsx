@@ -24,6 +24,7 @@ import {
 import { commands } from "../../logic/commands.js";
 import { canonicalExtensionName, canonicalPropName } from "../../logic/material_naming.js";
 import { liveNodeMeta } from "../../logic/uimodel.js";
+import { findEntryByFocus } from "../../logic/scene_tree_lookup.js";
 import { setViewerState, updateSceneTree, useViewerStore } from "../store.js";
 import { Field, SegmentedControl } from "../controls.jsx";
 import { JsonTree } from "../JsonTree.jsx";
@@ -94,21 +95,6 @@ function useLiveMeta(entry, isNode) {
     }, [entry, node]);
 
     return live !== undefined && live.entry === entry ? live.meta : entry?.meta;
-}
-
-// Finds the entry whose `focus` is the given node, returning it plus the keys of
-// its ancestors (so they can be expanded to reveal it).
-function findEntryByFocus(entries, node, ancestors = []) {
-    for (const entry of entries) {
-        if (entry.focus === node) {
-            return { entry, ancestors };
-        }
-        const found = findEntryByFocus(entry.children, node, [...ancestors, entry.key]);
-        if (found !== undefined) {
-            return found;
-        }
-    }
-    return undefined;
 }
 
 // The rows the tree shows: every entry whose ancestors are all expanded, in

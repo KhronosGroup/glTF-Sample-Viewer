@@ -226,6 +226,7 @@ import { deriveExtensions, deriveLighting } from "./config_derivations.js";
  * @property {Record<string, Record<string, number>>} morphWeightOverrides
  * @property {Record<string, boolean>} visibilityOverrides
  * @property {unknown} focusedNode
+ * @property {unknown} followedNode The renderer node the user camera follows, if any.
  */
 
 /**
@@ -267,6 +268,8 @@ import { deriveExtensions, deriveLighting } from "./config_derivations.js";
  * @typedef {Object} UiState
  * @property {boolean} isLoading
  * @property {boolean} showDropDownOverlay
+ * @property {string|null|undefined} activeTab The open menu tab; null when the
+ *     panel is collapsed, undefined for the first tab.
  */
 
 /**
@@ -374,7 +377,9 @@ const initialState = {
         physicsState: true,
         morphWeightOverrides: {},
         visibilityOverrides: {},
-        focusedNode: undefined
+        focusedNode: undefined,
+        // Written by the camera controller.
+        followedNode: undefined
     },
 
     config: {
@@ -440,7 +445,8 @@ const initialState = {
 
     ui: {
         isLoading: false,
-        showDropDownOverlay: false
+        showDropDownOverlay: false,
+        activeTab: undefined
     },
 
     sceneTree: {
