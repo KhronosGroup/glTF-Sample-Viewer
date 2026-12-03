@@ -302,7 +302,7 @@ function renderValue(name, value) {
 
     return (
         <span
-            className="text-ink/70 font-mono text-xs text-end whitespace-pre-line"
+            className="text-ink/70 text-xs text-end whitespace-pre-line"
             title={
                 isVector
                     ? formatVectorFull(value)
@@ -339,7 +339,7 @@ function NodeLink({ value }) {
         <button
             type="button"
             onClick={select}
-            className="text-accent hover:underline inline-flex items-center gap-1 font-mono text-sm"
+            className="text-accent hover:underline inline-flex items-center gap-1 text-sm"
         >
             <Link size={12} className="shrink-0" aria-hidden="true" />
             {value.label}
