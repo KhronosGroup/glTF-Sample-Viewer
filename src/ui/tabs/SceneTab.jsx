@@ -256,9 +256,8 @@ function quaternionToEulerDegrees(quaternion) {
 
 // One line of vector components, each in its own right-aligned cell so that
 // components line up across rows. Vectors of two to four components get faint
-// axis labels. `cells` pads the line to that many cells, so a shorter line
-// lines up with a longer one above it.
-function VectorLine({ components, suffix = "", cells = components.length, title }) {
+// axis labels.
+function VectorLine({ components, suffix = "", title }) {
     const labelled = components.length >= 2 && components.length <= 4;
     return (
         <span className="flex flex-wrap justify-end gap-x-1.5" title={title}>
@@ -271,26 +270,24 @@ function VectorLine({ components, suffix = "", cells = components.length, title 
                     </span>
                 </span>
             ))}
-            {Array.from({ length: cells - components.length }, (_, index) => (
-                <span key={`pad${index}`} className="min-w-11" aria-hidden="true" />
-            ))}
         </span>
     );
 }
 
-// A vector value; a rotation quaternion also gets its Euler angles below it.
+// A vector value. A rotation quaternion is shown as Euler angles in degrees,
+// with the stored quaternion in the tooltip.
 function VectorValue({ name, value }) {
     const isRotation = value.length === 4 && name.toLowerCase().includes("rotation");
     return (
-        <span className="text-ink/70 flex flex-col items-end text-xs tabular-nums">
-            <VectorLine components={value} title={formatVectorFull(value)} />
-            {isRotation && (
+        <span className="text-ink/70 text-xs tabular-nums">
+            {isRotation ? (
                 <VectorLine
                     components={quaternionToEulerDegrees(value)}
                     suffix="°"
-                    cells={4}
-                    title="Euler angles in degrees, XYZ order"
+                    title={`Euler angles in degrees, XYZ order\nQuaternion ${formatVectorFull(value)}`}
                 />
+            ) : (
+                <VectorLine components={value} title={formatVectorFull(value)} />
             )}
         </span>
     );
