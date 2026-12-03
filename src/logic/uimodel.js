@@ -1,5 +1,4 @@
 import { GltfState, instantiatedDocuments } from "@khronosgroup/gltf-viewer";
-import { mat4, quat, vec3 } from "gl-matrix";
 import {
     getViewerState,
     updateConfig,
@@ -505,36 +504,12 @@ function hasMovingTransform(document, node) {
     );
 }
 
-// The local transform the node is drawn with. Physics doesn't touch a simulated
-// node's translation/rotation/scale; it overrides the node's world transform,
-// so the local transform is recovered relative to the parent's drawn transform.
-function renderedLocalTransform(node) {
-    const world = node.scaledPhysicsTransform;
-    if (world === undefined) {
-        return {
-            translation: toArray(node.translation),
-            rotation: toArray(node.rotation),
-            scale: toArray(node.scale)
-        };
-    }
-    const local = mat4.clone(world);
-    const parentWorld = node.parentNode?.getRenderedWorldTransform();
-    const parentInverse = parentWorld && mat4.invert(mat4.create(), parentWorld);
-    if (parentInverse) {
-        mat4.multiply(local, parentInverse, local);
-    }
-    const rotation = mat4.getRotation(quat.create(), local);
-    return {
-        translation: Array.from(mat4.getTranslation(vec3.create(), local)),
-        rotation: Array.from(quat.normalize(rotation, rotation)),
-        scale: Array.from(mat4.getScaling(vec3.create(), local))
-    };
-}
-
 // The node's local transform. A static identity transform is left out; a moving
 // one is always shown, so the box doesn't come and go as it passes the identity.
 function transformBox(document, node) {
-    const { translation, rotation, scale } = renderedLocalTransform(node);
+    const translation = toArray(node.translation);
+    const rotation = toArray(node.rotation);
+    const scale = toArray(node.scale);
     const isIdentity =
         (translation === undefined || translation.every((value) => value === 0)) &&
         (rotation === undefined ||
