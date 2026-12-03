@@ -139,7 +139,7 @@ export function Menu({ visible }) {
         }
         return collapsed
             ? "flex shrink-0"
-            : "fixed inset-0 bg-surface z-20 flex sm:static sm:w-96 sm:shrink-0";
+            : "fixed inset-0 bg-surface z-20 flex sm:static sm:w-96 lg:w-110 sm:shrink-0";
     };
 
     return (
