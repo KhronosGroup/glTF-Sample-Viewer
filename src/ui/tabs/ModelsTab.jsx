@@ -1,10 +1,11 @@
-import { Funnel } from "lucide-react";
+import { Download, Funnel } from "lucide-react";
 import { useState } from "react";
 
 import { commands } from "../../logic/commands.js";
 import { updateSelection, useViewerStore } from "../store.js";
 import {
     Field,
+    OutlineButton,
     Radio,
     RadioGroup,
     Select,
@@ -62,6 +63,7 @@ export function ModelsTab() {
     const selectedScene = useViewerStore((state) => state.selection.selectedScene);
     const selectedCamera = useViewerStore((state) => state.selection.selectedCamera);
     const selectedVariant = useViewerStore((state) => state.selection.selectedVariant);
+    const hasModel = useViewerStore((state) => state.published.canExportGlb);
     const [showTags, setShowTags] = useState(false);
 
     const selectVariant = (value) => updateSelection({ selectedVariant: value });
@@ -230,6 +232,15 @@ export function ModelsTab() {
                             ))}
                         </RadioGroup>
                     )}
+                </Field>
+            )}
+
+            {hasModel && (
+                <Field label="Export">
+                    <OutlineButton onClick={() => commands.exportGlb()}>
+                        <Download size={16} aria-hidden="true" />
+                        Download as GLB
+                    </OutlineButton>
                 </Field>
             )}
         </>

@@ -410,6 +410,9 @@ export const initViewer = async (canvas) => {
         }
     };
 
+    // The source of the asset on screen, which exportGlb packs again.
+    let loadedModel = undefined;
+
     const loadModel = (model) => {
         const loadId = ++latestLoadId;
         uiModel.goToLoadingState();
@@ -452,17 +455,20 @@ export const initViewer = async (canvas) => {
                     return;
                 }
                 applyLoadedGltf(gltf);
+                loadedModel = model;
             } catch (error) {
                 console.error("Loading failed: " + error);
                 if (loadId !== latestLoadId) {
                     return;
                 }
+                loadedModel = undefined;
                 state.gltf = emptyGltf;
                 state.sceneIndex = 0;
                 state.cameraNodeIndex = undefined;
             }
 
             uiModel.publishGltfLoaded(state);
+            updatePublished({ canExportGlb: loadedModel !== undefined });
             uiModel.publishStatistics(view.gatherStatistics(state));
             uiModel.exitLoadingState();
             redraw = true;
@@ -871,6 +877,30 @@ export const initViewer = async (canvas) => {
                 "camera.gltf",
                 "data:text/plain;charset=utf-8," + encodeURIComponent(gltf)
             );
+        })
+    );
+
+    subscriptions.push(
+        setCommand("exportGlb", async () => {
+            const model = loadedModel;
+            if (model === undefined) {
+                return;
+            }
+            const path = Array.isArray(model.mainFile) ? model.mainFile[0] : model.mainFile;
+            const name = String(path ?? "model")
+                .split(/[?#]/)[0]
+                .split("/")
+                .pop()
+                .replace(/\.(gltf|glb)$/i, "");
+            try {
+                const glb = await resourceLoader.exportGlb(model.mainFile, model.additionalFiles);
+                const url = URL.createObjectURL(new Blob([glb], { type: "model/gltf-binary" }));
+                downloadDataURL(`${name || "model"}.glb`, url);
+                // The click has started the download; give it a moment before revoking.
+                setTimeout(() => URL.revokeObjectURL(url), 10000);
+            } catch (error) {
+                console.error("Exporting the GLB failed: " + error.message);
+            }
         })
     );
 

@@ -191,6 +191,7 @@ import { deriveExtensions, deriveLighting } from "./config_derivations.js";
  * @property {Record<string, EnvironmentEntry>} environments
  * @property {Object|null} environmentLicense
  * @property {boolean} environmentPrecisionLimited
+ * @property {boolean} canExportGlb Whether an asset is loaded that can be downloaded as a GLB.
  * @property {boolean} supportsFloatingPointFramebuffer
  * @property {boolean} supportsWireframe
  * @property {boolean} supportsClipping
@@ -346,6 +347,7 @@ const initialState = {
         environments: [{ index: 0, name: "" }],
         environmentLicense: undefined,
         environmentPrecisionLimited: false,
+        canExportGlb: false,
         supportsFloatingPointFramebuffer: true,
         supportsWireframe: true,
         supportsClipping: true
