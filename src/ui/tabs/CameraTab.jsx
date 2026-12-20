@@ -277,7 +277,7 @@ export function CameraTab() {
                     formatter={(value) => `${value}°`}
                     onChange={setFov}
                     showInput
-                    disabled={!userCameraActive}
+                    disabled={!userCameraActive || cameraProjection === "orthographic"}
                     onReset={() => updateSelection({ cameraFov: 45 })}
                     resetLabel="Reset FOV"
                 />
